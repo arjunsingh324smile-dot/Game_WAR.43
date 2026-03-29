@@ -41,7 +41,7 @@ const roomSchema = new mongoose.Schema(
     },
     gameType: {
       type: String,
-      enum: ['tictactoe', 'ludo', 'snake'],
+      enum: ['tictactoe', 'ludo', 'snake', 'chess', 'rockpaper', 'tigergoat'],
       required: true,
     },
     mode: {

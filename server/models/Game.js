@@ -9,7 +9,7 @@ const gameSchema = new mongoose.Schema(
     },
     type: {
       type: String,
-      enum: ['tictactoe', 'ludo', 'snake'],
+      enum: ['tictactoe', 'ludo', 'snake', 'chess', 'rockpaper', 'tigergoat'],
       required: true,
     },
     state: {

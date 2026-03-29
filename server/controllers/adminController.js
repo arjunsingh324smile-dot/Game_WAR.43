@@ -150,7 +150,7 @@ const updateCoinEconomy = async (req, res, next) => {
       return res.status(400).json({ message: 'defaultCommissionPercent must be between 0 and 100' });
     }
 
-    const gameTypes = ['tictactoe', 'ludo', 'snake'];
+    const gameTypes = ['tictactoe', 'ludo', 'snake', 'chess', 'rockpaper', 'tigergoat'];
     await Promise.all(
       gameTypes.map((gameType) =>
         GameConfig.findOneAndUpdate(
@@ -169,7 +169,7 @@ const updateCoinEconomy = async (req, res, next) => {
 
 const listGameConfigs = async (req, res, next) => {
   try {
-    const gameTypes = ['tictactoe', 'ludo', 'snake'];
+    const gameTypes = ['tictactoe', 'ludo', 'snake', 'chess', 'rockpaper', 'tigergoat'];
     await Promise.all(
       gameTypes.map((gameType) =>
         GameConfig.findOneAndUpdate({ gameType }, { $setOnInsert: { gameType } }, { upsert: true, new: true })
@@ -186,7 +186,7 @@ const listGameConfigs = async (req, res, next) => {
 const updateGameConfig = async (req, res, next) => {
   try {
     const { gameType } = req.params;
-    const allowed = ['tictactoe', 'ludo', 'snake'];
+    const allowed = ['tictactoe', 'ludo', 'snake', 'chess', 'rockpaper', 'tigergoat'];
     if (!allowed.includes(gameType)) {
       return res.status(400).json({ message: 'Invalid gameType' });
     }
