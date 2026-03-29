@@ -1,26 +1,478 @@
 /* =========================================================
-   GAME HUB — Game Page Styles
+   GAME HUB — Shared Game Styles (All 6 Games)
+   7 Board Themes + Fullscreen HUD + History + Settings
    by UPENDRA LABS
    ========================================================= */
 
-/* All game-specific overrides and board theme enhancements */
-
-/* Board Themes - Canvas Container BG */
+/* ─── Board Themes (7 Premium Designs) ─── */
+/* 1. Classic */
+.board-classic { --board-bg: rgba(15,23,42,0.6); --board-border: var(--border); --board-cell-a: rgba(99,102,241,0.12); --board-cell-b: rgba(99,102,241,0.06); --board-accent: #6366f1; }
 .board-classic .game-canvas { background: rgba(15,23,42,0.6); }
+/* 2. Wooden */
+.board-wooden { --board-bg: #3e2723; --board-border: #5d4037; --board-cell-a: #d7b899; --board-cell-b: #b58863; --board-accent: #8d6e63; }
 .board-wooden .game-canvas { background: #3e2723; }
+/* 3. Neon */
+.board-neon { --board-bg: #0d0221; --board-border: #00ffa8; --board-cell-a: rgba(0,255,168,0.1); --board-cell-b: rgba(0,255,168,0.05); --board-accent: #00ffa8; box-shadow: 0 0 30px rgba(0,255,170,0.15); }
 .board-neon .game-canvas { background: #0d0221; box-shadow: 0 0 30px rgba(0,255,170,0.15); }
+/* 4. Ocean */
+.board-ocean { --board-bg: #0c2d48; --board-border: #145da0; --board-cell-a: rgba(20,93,160,0.2); --board-cell-b: rgba(20,93,160,0.1); --board-accent: #2e8bc0; }
 .board-ocean .game-canvas { background: #0c2d48; }
+/* 5. Royal */
+.board-royal { --board-bg: #1a0533; --board-border: #daa520; --board-cell-a: rgba(218,165,32,0.15); --board-cell-b: rgba(218,165,32,0.07); --board-accent: #daa520; box-shadow: 0 0 20px rgba(218,165,32,0.1); }
 .board-royal .game-canvas { background: #1a0533; box-shadow: 0 0 20px rgba(218,165,32,0.1); }
+/* 6. Midnight */
+.board-midnight { --board-bg: #0f0f1a; --board-border: #2d2d44; --board-cell-a: rgba(99,102,241,0.08); --board-cell-b: rgba(45,45,68,0.3); --board-accent: #818cf8; }
+.board-midnight .game-canvas { background: #0f0f1a; }
+/* 7. Emerald */
+.board-emerald { --board-bg: #0a1f0a; --board-border: #2d6a2d; --board-cell-a: rgba(16,185,129,0.12); --board-cell-b: rgba(16,185,129,0.05); --board-accent: #10b981; box-shadow: 0 0 20px rgba(16,185,129,0.08); }
+.board-emerald .game-canvas { background: #0a1f0a; }
 
-/* Responsive canvas */
-.game-canvas {
-  max-width: 100%;
-  height: auto;
-  border-radius: var(--radius);
-  border: 1px solid var(--border);
+/* ─── Fixed Board Container ─── */
+.game-board-container {
+  position: relative;
+  border-radius: var(--radius-lg);
+  border: 2px solid var(--board-border, var(--border));
+  background: var(--board-bg, rgba(15,23,42,0.6));
+  overflow: hidden;
+  transition: border-color 0.3s, background 0.3s, box-shadow 0.3s;
 }
 
-/* Game page responsive */
+/* Canvas-based games: fixed 500x500 */
+.game-canvas {
+  width: 500px;
+  height: 500px;
+  max-width: 100%;
+  display: block;
+  margin: 0 auto;
+  border-radius: var(--radius);
+}
+
+/* ─── TicTacToe Board (fixed 400x400) ─── */
+.ttt-board {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  width: 400px;
+  height: 400px;
+  min-width: 400px;
+  min-height: 400px;
+  margin: 0 auto;
+  gap: 4px;
+  padding: 12px;
+}
+
+.ttt-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 3.2rem;
+  font-weight: 900;
+  border: none;
+  border-radius: var(--radius);
+  background: var(--board-cell-a, rgba(99,102,241,0.08));
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: all 0.15s;
+  aspect-ratio: 1;
+  user-select: none;
+}
+
+.ttt-cell:hover:not(.taken) {
+  background: var(--board-cell-b, rgba(99,102,241,0.15));
+  transform: scale(1.03);
+}
+
+.ttt-cell.taken { cursor: default; }
+.ttt-cell.x-mark { color: var(--accent, #6366f1); }
+.ttt-cell.o-mark { color: var(--success, #10b981); }
+.ttt-cell.win-cell {
+  background: rgba(16,185,129,0.25) !important;
+  animation: winPulse 0.6s ease 2;
+}
+
+@keyframes winPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.08); }
+}
+
+/* ─── Player Bar ─── */
+.player-bar {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.player-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  background: var(--bg-glass);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  flex: 1;
+  transition: all 0.2s;
+  min-width: 0;
+}
+
+.player-info.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: 0 0 12px var(--accent-glow);
+}
+
+.player-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-weight: 800;
+  font-size: 0.85rem;
+  flex-shrink: 0;
+}
+
+.player-name { font-weight: 700; font-size: 0.88rem; }
+.player-symbol { color: var(--text-muted); }
+
+/* ─── Score Display ─── */
+.score-display {
+  display: flex;
+  justify-content: center;
+  gap: 32px;
+}
+
+.score-item { text-align: center; }
+.score-value { font-size: 1.6rem; font-weight: 900; }
+.score-label { font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase; }
+
+/* ─── Status Bar ─── */
+.status-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  background: var(--bg-glass);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-size: 0.88rem;
+  color: var(--text-secondary);
+}
+
+.status-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--success);
+  animation: pulse 2s infinite;
+}
+
+/* ─── Dice ─── */
+.dice-container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+
+.dice {
+  width: 64px;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2rem;
+  background: var(--gradient-card);
+  border: 2px solid var(--border);
+  border-radius: var(--radius-lg);
+  cursor: pointer;
+  transition: all 0.2s;
+  user-select: none;
+}
+
+.dice:hover { border-color: var(--accent); transform: scale(1.05); }
+.dice:active { transform: scale(0.95); }
+
+.dice.rolling {
+  animation: diceRoll 0.5s ease;
+}
+
+@keyframes diceRoll {
+  0% { transform: rotate(0deg) scale(1); }
+  25% { transform: rotate(90deg) scale(1.1); }
+  50% { transform: rotate(180deg) scale(1); }
+  75% { transform: rotate(270deg) scale(1.1); }
+  100% { transform: rotate(360deg) scale(1); }
+}
+
+/* ─── Win Overlay ─── */
+.win-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0,0,0,0.85);
+  display: none;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 16px;
+  z-index: 50;
+  backdrop-filter: blur(8px);
+  animation: fadeIn 0.3s;
+}
+
+.win-overlay.active { display: flex; }
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* ─── Game Header ─── */
+.game-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+
+.game-header h1 { font-size: 1.3rem; }
+
+.game-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.difficulty-group {
+  display: flex;
+  gap: 4px;
+}
+
+.difficulty-btn {
+  padding: 6px 12px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.difficulty-btn.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: white;
+}
+
+/* ─── History Panel ─── */
+.history-panel {
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+.history-entry {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.8rem;
+}
+
+.history-entry:last-child { border-bottom: none; }
+.history-result { font-weight: 700; }
+.history-result.win { color: var(--success); }
+.history-result.loss { color: var(--danger); }
+.history-result.draw { color: var(--warning); }
+.history-date { color: var(--text-muted); font-size: 0.7rem; }
+
+/* ─── Fullscreen HUD ─── */
+.fullscreen-hud {
+  display: none;
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  padding: 12px 24px;
+  background: rgba(0,0,0,0.7);
+  backdrop-filter: blur(10px);
+  z-index: 100;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.fullscreen-hud .fs-player {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.fullscreen-hud .fs-player-name {
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: white;
+}
+
+.fullscreen-hud .fs-turn {
+  font-size: 0.75rem;
+  color: rgba(255,255,255,0.6);
+  text-align: center;
+}
+
+.fullscreen-hud .fs-turn-active {
+  color: #10b981;
+  font-weight: 600;
+}
+
+/* Show HUD in fullscreen */
+:fullscreen .fullscreen-hud,
+:-webkit-full-screen .fullscreen-hud {
+  display: flex;
+}
+
+/* ─── In-Game Settings Overlay ─── */
+.game-settings-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.7);
+  backdrop-filter: blur(6px);
+  z-index: 200;
+  justify-content: center;
+  align-items: center;
+}
+
+.game-settings-overlay.open { display: flex; }
+
+.game-settings-panel {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  padding: 28px;
+  max-width: 400px;
+  width: 90%;
+  max-height: 80vh;
+  overflow-y: auto;
+}
+
+.game-settings-panel h3 {
+  margin-bottom: 16px;
+  font-size: 1.1rem;
+}
+
+.settings-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.settings-row:last-child { border-bottom: none; }
+
+.settings-row label {
+  font-size: 0.88rem;
+  color: var(--text-secondary);
+}
+
+/* ─── RPS Choice Buttons ─── */
+.rps-choice-btn {
+  width: 90px;
+  height: 90px;
+  border-radius: 50%;
+  border: 3px solid var(--border);
+  background: var(--gradient-card);
+  font-size: 2.5rem;
+  cursor: pointer;
+  transition: all 0.25s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.rps-choice-btn:hover {
+  border-color: var(--accent);
+  transform: scale(1.12);
+  box-shadow: 0 0 20px var(--accent-glow);
+}
+
+.rps-choice-btn:active { transform: scale(0.95); }
+
+.rps-choice-btn.selected {
+  border-color: var(--success);
+  box-shadow: 0 0 20px rgba(16,185,129,0.4);
+}
+
+/* ─── RPS Arena ─── */
+.rps-arena {
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  padding: 24px 0;
+}
+
+.rps-fighter {
+  font-size: 5rem;
+  transition: all 0.3s;
+  min-width: 80px;
+  text-align: center;
+}
+
+.rps-vs {
+  font-size: 1.8rem;
+  font-weight: 900;
+  background: var(--gradient-accent);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* ─── Online Panel ─── */
+.online-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.invite-box {
+  padding: 10px;
+  background: var(--bg-glass);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+  font-family: monospace;
+  font-size: 0.85rem;
+  cursor: pointer;
+  text-align: center;
+  word-break: break-all;
+}
+
+.invite-box:hover { border-color: var(--accent); }
+
+.input-group {
+  display: flex;
+  gap: 6px;
+}
+
+.input-group .form-input { flex: 1; }
+
+/* ─── Game Page Layout ─── */
+.game-page {
+  display: grid;
+  grid-template-columns: 1fr 280px;
+  gap: 20px;
+}
+
+.game-main { min-width: 0; }
+.game-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* ─── Responsive ─── */
 @media (max-width: 900px) {
   .game-page {
     grid-template-columns: 1fr !important;
@@ -32,6 +484,12 @@
     gap: 12px;
   }
   .game-sidebar .card { margin: 0; }
+  .ttt-board {
+    width: 340px;
+    height: 340px;
+    min-width: 300px;
+    min-height: 300px;
+  }
 }
 
 @media (max-width: 500px) {
@@ -42,4 +500,11 @@
     flex-wrap: wrap;
     justify-content: center;
   }
+  .ttt-board {
+    width: 280px;
+    height: 280px;
+    min-width: 260px;
+    min-height: 260px;
+  }
+  .player-bar { flex-direction: column; gap: 6px; }
 }

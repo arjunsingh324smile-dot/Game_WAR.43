@@ -172,6 +172,17 @@ const SoundManager = {
   }
 };
 
+/* ─── Mock Accounts for Development/Testing ─── */
+const MOCK_ACCOUNTS = [
+  { username: 'Admin', email: 'admin@test.com', password: 'admin123', role: 'admin', coins: 10000 },
+  { username: 'Admin1', email: 'admin1@gamehub.com', password: 'pass123', role: 'admin', coins: 10000 },
+  { username: 'User1', email: 'user1@gamehub.com', password: 'pass123', role: 'user', coins: 500 },
+  { username: 'User2', email: 'user2@gamehub.com', password: 'pass123', role: 'user', coins: 500 },
+  { username: 'User3', email: 'user3@gamehub.com', password: 'pass123', role: 'user', coins: 500 },
+  { username: 'User4', email: 'user4@gamehub.com', password: 'pass123', role: 'user', coins: 500 },
+  { username: 'TestUser', email: 'user@test.com', password: 'user123', role: 'user', coins: 500 }
+];
+
 /* ─── Auth Helper ─── */
 const AuthHelper = {
   TOKEN_KEY: 'gameHubToken',
@@ -199,6 +210,30 @@ const AuthHelper = {
     localStorage.removeItem(this.TOKEN_KEY);
     localStorage.removeItem(this.USER_KEY);
     window.location.href = '/login.html';
+  },
+
+  /**
+   * Mock login for development bypassing the server
+   * @param {Object} account - The mock account object
+   */
+  mockLogin(account) {
+    console.log('🧪 Performing Mock Login for:', account.username);
+    const fakeToken = 'mock_token_' + btoa(account.email + Date.now());
+    const userData = {
+      username: account.username,
+      email: account.email,
+      role: account.role || 'user',
+      coins: account.coins || 500,
+      isMock: true
+    };
+    this.saveAuth(fakeToken, userData);
+    Toast.success(`Logged in as ${account.username} (Mock Mode)`);
+    
+    // Redirect based on role
+    setTimeout(() => {
+      if (userData.role === 'admin') window.location.href = '/admin/dashboard.html';
+      else window.location.href = '/user/dashboard.html';
+    }, 500);
   },
 
   requireAuth(allowedRoles) {
@@ -434,8 +469,19 @@ const NavBuilder = {
       // Mode toggle
       actionsHTML += `<div class="mode-toggle-group"></div>`;
 
-      // Settings button
-      actionsHTML += `<button class="btn-icon btn-ghost" id="settingsBtn" title="Settings">⚙</button>`;
+      // Mock Account Switcher for testing
+      actionsHTML += `
+        <select id="mockAccountSwitcher" class="form-select btn-sm" style="margin-right: 15px; padding: 4px 12px; font-size: 13px; background: rgba(99, 102, 241, 0.1); border: 1px solid rgba(99, 102, 241, 0.3); border-radius: 8px; color: var(--text-primary); cursor: pointer; transition: all 0.2s;">
+          <option value="">👤 Switch Test Account</option>
+          <option value="logout">❌ Logout (Guest)</option>
+          <optgroup label="👑 Administrators">
+            ${MOCK_ACCOUNTS.filter(a => a.role === 'admin').map(a => `<option value="${a.email}">${a.username}</option>`).join('')}
+          </optgroup>
+          <optgroup label="🎮 Players">
+            ${MOCK_ACCOUNTS.filter(a => a.role === 'user').map(a => `<option value="${a.email}">${a.username}</option>`).join('')}
+          </optgroup>
+        </select>
+      `;
 
       // Auth buttons
       if (isLoggedIn) {
@@ -460,6 +506,24 @@ const NavBuilder = {
       actions.innerHTML = actionsHTML;
 
       // Event listeners
+      const mockSwitcher = actions.querySelector('#mockAccountSwitcher');
+      if (mockSwitcher) {
+        mockSwitcher.addEventListener('change', (e) => {
+          const email = e.target.value;
+          if (!email) return;
+
+          if (email === 'logout') {
+            AuthHelper.logout();
+            return;
+          }
+
+          const account = MOCK_ACCOUNTS.find(a => a.email === email);
+          if (account) {
+            AuthHelper.mockLogin(account);
+          }
+        });
+      }
+
       const settingsBtn = actions.querySelector('#settingsBtn');
       if (settingsBtn) settingsBtn.addEventListener('click', () => SettingsModal.open());
 

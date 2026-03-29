@@ -3,199 +3,678 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Dashboard | Game Hub</title>
+  <meta name="description" content="Player Dashboard — Game Hub by UPENDRA LABS" />
+  <title>Player Dashboard | Game Hub</title>
   <link rel="stylesheet" href="/css/main.css" />
   <link rel="stylesheet" href="/css/theme.css" />
   <link rel="stylesheet" href="/user/css/user.css" />
 </head>
 <body>
   <div class="page-wrapper">
+    <!-- Topbar -->
     <header class="topbar">
-      <a href="/" class="topbar-brand"><div class="brand-icon">GH</div><div><h1 class="text-gradient">Game Hub</h1><small>by UPENDRA LABS</small></div></a>
+      <a href="/" class="topbar-brand">
+        <div class="brand-icon">GH</div>
+        <div><h1 class="text-gradient">Game Hub</h1><small>by UPENDRA LABS</small></div>
+      </a>
       <nav class="topbar-nav"></nav>
-      <div class="topbar-actions"></div>
+      <div class="topbar-actions">
+        <div class="coin-badge" style="font-size:0.9rem">
+          <span class="coin-icon">🪙</span>
+          <span id="topbarCoins">2,500</span>
+        </div>
+        <div class="mode-toggle-group"></div>
+        <button class="btn-icon btn-ghost" onclick="SettingsModal.open()" title="Settings">⚙</button>
+        <div style="display:flex;align-items:center;gap:8px;margin-left:8px">
+          <div style="width:36px;height:36px;border-radius:50%;background:var(--gradient-accent);display:flex;align-items:center;justify-content:center;font-size:1.1rem">👤</div>
+          <div>
+            <div style="font-weight:700;font-size:0.85rem">PlayerOne</div>
+            <div style="font-size:0.7rem;color:var(--accent)">Pro Gamer</div>
+          </div>
+        </div>
+      </div>
     </header>
 
-    <main class="main-content">
-      <div class="container">
-        <!-- Welcome Card -->
-        <div class="card fade-in" style="display:flex;align-items:center;gap:20px;margin-bottom:24px;">
-          <div class="player-avatar" style="width:56px;height:56px;font-size:1.4rem;" id="userAvatar">U</div>
-          <div style="flex:1">
-            <h2 id="welcomeText">Welcome back!</h2>
-            <p class="text-muted text-sm" id="roleText">User Account</p>
+    <!-- Sidebar Overlay -->
+    <div class="player-sidebar-overlay" id="playerSidebarOverlay"></div>
+
+    <!-- Player Layout -->
+    <div class="player-layout">
+      <!-- Sidebar -->
+      <aside class="player-sidebar">
+        <div class="sidebar-user-card">
+          <div class="sidebar-user-avatar">
+            👤
+            <div class="online-ring"></div>
           </div>
-          <div class="text-right">
-            <div class="coin-badge" style="font-size:1.1rem;">
-              <span class="coin-icon">🪙</span>
-              <span id="dashCoinBalance">0</span>
+          <div class="sidebar-user-name" id="playerUsername">PlayerOne</div>
+          <div class="sidebar-user-level" id="playerLevel">Pro Gamer</div>
+          <div class="sidebar-coin-display" id="sidebarCoins">🪙 2,500</div>
+        </div>
+
+        <nav class="sidebar-nav">
+          <div class="sidebar-section-label">Main</div>
+          <a class="sidebar-link active" data-section="psec-dashboard">
+            <span class="sidebar-icon">🏠</span> Dashboard
+          </a>
+          <a class="sidebar-link" data-section="psec-games">
+            <span class="sidebar-icon">🎮</span> Games
+          </a>
+          <a class="sidebar-link" data-section="psec-matches">
+            <span class="sidebar-icon">🎯</span> My Matches
+            <span class="sidebar-badge">3</span>
+          </a>
+
+          <div class="sidebar-section-label">Social</div>
+          <a class="sidebar-link" data-section="psec-friends">
+            <span class="sidebar-icon">👥</span> Friends Online
+            <span class="sidebar-badge" style="background:var(--success)">5</span>
+          </a>
+
+          <div class="sidebar-section-label">Economy</div>
+          <a class="sidebar-link" data-section="psec-wallet">
+            <span class="sidebar-icon">🪙</span> Wallet
+          </a>
+          <a class="sidebar-link" data-section="psec-history">
+            <span class="sidebar-icon">📜</span> History
+          </a>
+
+          <div class="sidebar-section-label">System</div>
+          <a class="sidebar-link" data-section="psec-settings">
+            <span class="sidebar-icon">⚙</span> Settings
+          </a>
+        </nav>
+
+        <div class="sidebar-footer">
+          <a href="/" class="btn btn-sm btn-ghost btn-block" style="justify-content:flex-start;gap:8px">🏠 Back to Home</a>
+          <a href="/admin/dashboard.html" class="btn btn-sm btn-ghost btn-block mt-sm" style="justify-content:flex-start;gap:8px">👑 Admin View</a>
+        </div>
+      </aside>
+
+      <!-- Main Content -->
+      <main class="player-main">
+        <button class="player-sidebar-toggle" onclick="document.querySelector('.player-sidebar').classList.toggle('open');document.querySelector('.player-sidebar-overlay').classList.toggle('open')">☰</button>
+
+        <!-- ═══════════════ DASHBOARD ═══════════════ -->
+        <div class="player-section active" id="psec-dashboard">
+          <!-- Welcome Banner -->
+          <div class="welcome-banner">
+            <h1>Welcome back, PlayerOne! 👋</h1>
+            <p>Ready for your next match? You have 3 pending invites.</p>
+            <div class="welcome-stats">
+              <div class="welcome-stat">
+                <div class="welcome-stat-value" id="dashWins">34</div>
+                <div class="welcome-stat-label">Wins</div>
+              </div>
+              <div class="welcome-stat">
+                <div class="welcome-stat-value" id="dashLosses">12</div>
+                <div class="welcome-stat-label">Losses</div>
+              </div>
+              <div class="welcome-stat">
+                <div class="welcome-stat-value" id="dashCoins">2,500</div>
+                <div class="welcome-stat-label">Coins</div>
+              </div>
+              <div class="welcome-stat">
+                <div class="welcome-stat-value" id="dashRank">#8</div>
+                <div class="welcome-stat-label">Rank</div>
+              </div>
             </div>
-            <a href="/user/wallet.html" class="text-sm" style="display:block;margin-top:4px;">Manage Wallet →</a>
+          </div>
+
+          <div style="display:grid;grid-template-columns:1fr 340px;gap:20px">
+            <div>
+              <!-- Quick Play -->
+              <h3 class="mb-md">🎮 Quick Play</h3>
+              <div class="quick-play-grid">
+                <a href="/games/tictactoe.html" class="quick-play-card" target="_blank">
+                  <span class="game-emoji">❌⭕</span>
+                  <h4>Tic Tac Toe</h4>
+                  <div class="game-meta">2 Players • ~3 min</div>
+                </a>
+                <a href="/games/chess.html" class="quick-play-card" target="_blank">
+                  <span class="game-emoji">♟️♚</span>
+                  <h4>Chess</h4>
+                  <div class="game-meta">2 Players • ~15 min</div>
+                </a>
+                <a href="/games/rockpaper.html" class="quick-play-card" target="_blank">
+                  <span class="game-emoji">✊✋✌</span>
+                  <h4>Rock Paper Scissors</h4>
+                  <div class="game-meta">2 Players • ~2 min</div>
+                </a>
+                <a href="/games/tigergoat.html" class="quick-play-card" target="_blank">
+                  <span class="game-emoji">🐯🐐</span>
+                  <h4>Tiger & Goat</h4>
+                  <div class="game-meta">2 Players • ~10 min</div>
+                </a>
+                <a href="/games/snake.html" class="quick-play-card" target="_blank">
+                  <span class="game-emoji">🐍🪜</span>
+                  <h4>Snake & Ladder</h4>
+                  <div class="game-meta">2-4 Players • ~10 min</div>
+                </a>
+                <a href="/games/ludo.html" class="quick-play-card" target="_blank">
+                  <span class="game-emoji">🎲🏠</span>
+                  <h4>Ludo</h4>
+                  <div class="game-meta">2-4 Players • ~20 min</div>
+                </a>
+              </div>
+
+              <!-- Recent Activity -->
+              <h3 class="mb-md mt-lg">📊 Recent Activity</h3>
+              <div class="card" id="recentActivity" style="padding:16px"></div>
+            </div>
+
+            <!-- Right Column -->
+            <div>
+              <!-- Online Players -->
+              <div class="online-players-panel mb-lg">
+                <h4 style="display:flex;align-items:center;gap:8px;margin-bottom:14px">
+                  <span style="width:8px;height:8px;border-radius:50%;background:var(--success);display:inline-block;animation:pulse 2s infinite"></span>
+                  Online Players (5)
+                </h4>
+                <div id="onlinePlayers"></div>
+              </div>
+
+              <!-- Pending Invites -->
+              <h4 class="mb-md">📩 Pending Invites</h4>
+              <div id="dashInvites"></div>
+            </div>
           </div>
         </div>
 
-        <div style="display:grid;grid-template-columns:1fr 300px;gap:20px;">
-          <div>
-            <!-- Quick Play -->
-            <div class="section-header mb-md">
-              <h3>🎮 Quick Play</h3>
+        <!-- ═══════════════ GAMES ═══════════════ -->
+        <div class="player-section" id="psec-games">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;flex-wrap:wrap;gap:12px">
+            <h1>🎮 All Games</h1>
+            <div style="display:flex;gap:8px">
+              <button class="btn btn-primary" onclick="openSetupGameModal('tictactoe')">🏠 Create Room</button>
             </div>
-            <div class="card-grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:24px;">
-              <a href="/games/tictactoe.html" class="card card-link text-center game-card">
-                <div style="font-size:2.5rem;margin-bottom:8px;">❌⭕</div>
-                <h4>Tic Tac Toe</h4>
-                <p class="text-xs text-muted">~3 min</p>
-              </a>
-              <a href="/games/snake.html" class="card card-link text-center game-card">
-                <div style="font-size:2.5rem;margin-bottom:8px;">🐍🪜</div>
-                <h4>Snake & Ladder</h4>
-                <p class="text-xs text-muted">~10 min</p>
-              </a>
-              <a href="/games/ludo.html" class="card card-link text-center game-card">
-                <div style="font-size:2.5rem;margin-bottom:8px;">🎲🏠</div>
-                <h4>Ludo</h4>
-                <p class="text-xs text-muted">~20 min</p>
-              </a>
-            </div>
+          </div>
 
-            <!-- Room Actions -->
-            <div class="card-grid" style="grid-template-columns:1fr 1fr;margin-bottom:24px;">
-              <a href="/user/create-room.html" class="card card-link text-center">
-                <div style="font-size:2rem;margin-bottom:8px;">🏠</div>
-                <h4>Create Room</h4>
-                <p class="text-xs text-muted">Start a multiplayer game</p>
-              </a>
-              <a href="/user/join-room.html" class="card card-link text-center">
-                <div style="font-size:2rem;margin-bottom:8px;">🔗</div>
-                <h4>Join Room</h4>
-                <p class="text-xs text-muted">Enter code or invite link</p>
-              </a>
-            </div>
+          <div class="quick-play-grid" style="grid-template-columns:repeat(3,1fr)" id="gamesGrid"></div>
 
-            <!-- Game History -->
-            <div class="section-header mb-md">
-              <h3>📊 Recent Games</h3>
+          <!-- Create Room Section -->
+          <div class="card mt-lg" style="padding:24px">
+            <h3 class="mb-md">🏠 Create Game Room</h3>
+            <p class="text-muted text-sm mb-md">Create a room and invite your friends to play!</p>
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">Select Game</label>
+                <select class="form-select" id="createRoomGame">
+                  <option value="tictactoe">❌⭕ Tic Tac Toe</option>
+                  <option value="chess">♟️ Chess</option>
+                  <option value="rockpaper">✊ Rock Paper Scissors</option>
+                  <option value="tigergoat">🐯 Tiger & Goat</option>
+                  <option value="snake">🐍 Snake & Ladder</option>
+                  <option value="ludo">🎲 Ludo</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Match Type</label>
+                <select class="form-select">
+                  <option value="free">🆓 Free Match</option>
+                  <option value="coin">🪙 Coin Match</option>
+                </select>
+              </div>
             </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">Entry Fee (coins)</label>
+                <input type="number" class="form-input" value="0" min="0" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Rounds</label>
+                <input type="number" class="form-input" value="1" min="1" max="10" />
+              </div>
+            </div>
+            <button class="btn btn-primary" onclick="Toast.success('Room created! Invite code: GH-' + Math.random().toString(36).substr(2,6).toUpperCase())">🚀 Create Room & Get Invite Code</button>
+          </div>
+        </div>
+
+        <!-- ═══════════════ MY MATCHES ═══════════════ -->
+        <div class="player-section" id="psec-matches">
+          <h1 class="mb-lg">🎯 My Matches</h1>
+
+          <!-- Tabs -->
+          <div class="tabs">
+            <button class="tab-btn active" onclick="showMatchTab('invites', this)">📩 Invites (3)</button>
+            <button class="tab-btn" onclick="showMatchTab('active', this)">🟡 Active (1)</button>
+            <button class="tab-btn" onclick="showMatchTab('completed', this)">✅ Completed</button>
+          </div>
+
+          <div class="tab-content active" id="matchTab-invites">
+            <div id="invitesList"></div>
+          </div>
+
+          <div class="tab-content" id="matchTab-active">
+            <div id="activeMatchesList"></div>
+          </div>
+
+          <div class="tab-content" id="matchTab-completed">
             <div class="table-wrap">
               <table class="data-table">
                 <thead>
                   <tr>
                     <th>Game</th>
-                    <th>Mode</th>
+                    <th>Opponent</th>
                     <th>Result</th>
                     <th>Coins</th>
+                    <th>Type</th>
                     <th>Date</th>
                   </tr>
                 </thead>
-                <tbody id="gameHistoryBody">
-                  <tr><td colspan="5" class="text-center text-muted" style="padding:30px;">No games played yet. Start playing!</td></tr>
-                </tbody>
+                <tbody id="completedMatchesBody"></tbody>
               </table>
             </div>
           </div>
+        </div>
 
-          <!-- Sidebar -->
-          <div>
-            <!-- Stats -->
-            <div class="card mb-md">
-              <h4 class="mb-md">📈 Your Stats</h4>
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
-                <div class="text-center">
-                  <div style="font-size:1.5rem;font-weight:800;color:var(--success);" id="statWins">0</div>
-                  <div class="text-xs text-muted">Wins</div>
+        <!-- ═══════════════ FRIENDS ═══════════════ -->
+        <div class="player-section" id="psec-friends">
+          <h1 class="mb-lg">👥 Friends Online</h1>
+          <div class="online-players-panel">
+            <div id="friendsList"></div>
+          </div>
+        </div>
+
+        <!-- ═══════════════ WALLET ═══════════════ -->
+        <div class="player-section" id="psec-wallet">
+          <h1 class="mb-lg">🪙 My Wallet</h1>
+
+          <div class="wallet-hero">
+            <div class="wallet-label">Your Balance</div>
+            <div class="wallet-amount" id="walletAmount">🪙 2,500</div>
+          </div>
+
+          <!-- Buy Coins -->
+          <h3 class="mb-md">💰 Buy Coins</h3>
+          <div class="buy-coins-grid">
+            <div class="coin-pack" onclick="buyCoinPack(100, 50)">
+              <div class="coin-pack-amount">🪙 100</div>
+              <div class="coin-pack-price">Rs. 50</div>
+              <button class="btn btn-sm btn-primary mt-sm btn-block">Buy</button>
+            </div>
+            <div class="coin-pack popular" onclick="buyCoinPack(500, 200)">
+              <div class="coin-pack-amount">🪙 500</div>
+              <div class="coin-pack-price">Rs. 200</div>
+              <button class="btn btn-sm btn-primary mt-sm btn-block">Buy</button>
+            </div>
+            <div class="coin-pack" onclick="buyCoinPack(1000, 350)">
+              <div class="coin-pack-amount">🪙 1,000</div>
+              <div class="coin-pack-price">Rs. 350</div>
+              <button class="btn btn-sm btn-primary mt-sm btn-block">Buy</button>
+            </div>
+            <div class="coin-pack" onclick="buyCoinPack(2500, 800)">
+              <div class="coin-pack-amount">🪙 2,500</div>
+              <div class="coin-pack-price">Rs. 800</div>
+              <button class="btn btn-sm btn-primary mt-sm btn-block">Buy</button>
+            </div>
+            <div class="coin-pack" onclick="buyCoinPack(5000, 1400)">
+              <div class="coin-pack-amount">🪙 5,000</div>
+              <div class="coin-pack-price">Rs. 1,400</div>
+              <button class="btn btn-sm btn-primary mt-sm btn-block">Buy</button>
+            </div>
+            <div class="coin-pack" onclick="buyCoinPack(10000, 2500)">
+              <div class="coin-pack-amount">🪙 10,000</div>
+              <div class="coin-pack-price">Rs. 2,500</div>
+              <button class="btn btn-sm btn-primary mt-sm btn-block">Buy</button>
+            </div>
+          </div>
+
+          <!-- Payment Method -->
+          <div class="card mt-lg" style="padding:24px">
+            <h3 class="mb-md">💳 Custom Purchase</h3>
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">Coin Amount</label>
+                <input type="number" class="form-input" value="500" min="100" id="customCoinAmount" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Payment Method</label>
+                <select class="form-select" id="paymentMethod">
+                  <option>💳 Credit Card</option>
+                  <option>📱 eSewa</option>
+                  <option>📲 Khalti</option>
+                  <option>🏦 Bank Transfer</option>
+                </select>
+              </div>
+            </div>
+            <button class="btn btn-success" onclick="
+              const amt = document.getElementById('customCoinAmount').value;
+              buyCoinPack(parseInt(amt), Math.floor(amt * 0.4));
+            ">💰 Purchase Coins</button>
+          </div>
+
+          <!-- Transaction History -->
+          <h3 class="mb-md mt-lg">📝 Transaction History</h3>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Description</th>
+                  <th>Type</th>
+                  <th>Amount</th>
+                  <th>Method</th>
+                  <th>Date</th>
+                </tr>
+              </thead>
+              <tbody id="playerTxBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ═══════════════ HISTORY ═══════════════ -->
+        <div class="player-section" id="psec-history">
+          <h1 class="mb-lg">📜 Match History</h1>
+
+          <!-- Stats Summary -->
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:24px">
+            <div class="card text-center" style="padding:20px">
+              <div style="font-size:1.6rem;font-weight:800;color:var(--success)">34</div>
+              <div class="text-xs text-muted" style="text-transform:uppercase">Wins</div>
+            </div>
+            <div class="card text-center" style="padding:20px">
+              <div style="font-size:1.6rem;font-weight:800;color:var(--danger)">12</div>
+              <div class="text-xs text-muted" style="text-transform:uppercase">Losses</div>
+            </div>
+            <div class="card text-center" style="padding:20px">
+              <div style="font-size:1.6rem;font-weight:800;color:var(--warning)">5</div>
+              <div class="text-xs text-muted" style="text-transform:uppercase">Draws</div>
+            </div>
+            <div class="card text-center" style="padding:20px">
+              <div style="font-size:1.6rem;font-weight:800;color:var(--accent)">66.7%</div>
+              <div class="text-xs text-muted" style="text-transform:uppercase">Win Rate</div>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Game</th>
+                  <th>Opponent</th>
+                  <th>Result</th>
+                  <th>Coins</th>
+                  <th>Type</th>
+                  <th>Date</th>
+                </tr>
+              </thead>
+              <tbody id="playerHistBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ═══════════════ SETTINGS ═══════════════ -->
+        <div class="player-section" id="psec-settings">
+          <h1 class="mb-lg">⚙ Settings</h1>
+
+          <div style="display:grid;grid-template-columns:260px 1fr;gap:24px">
+            <div class="card" style="padding:0;overflow:hidden;height:fit-content">
+              <div class="settings-nav-item active" onclick="showPlayerSettingsTab('profile', this)">👤 Profile</div>
+              <div class="settings-nav-item" onclick="showPlayerSettingsTab('appearance', this)">🎨 Appearance</div>
+              <div class="settings-nav-item" onclick="showPlayerSettingsTab('sound', this)">🔊 Sound</div>
+              <div class="settings-nav-item" onclick="showPlayerSettingsTab('privacy', this)">🔒 Privacy</div>
+              <div class="settings-nav-item" onclick="showPlayerSettingsTab('pabout', this)">ℹ️ About</div>
+            </div>
+
+            <div class="card" style="padding:28px">
+              <!-- Profile -->
+              <div class="player-settings-tab" id="ptab-profile">
+                <h2 style="margin-bottom:20px">👤 Profile Settings</h2>
+                <div style="display:flex;align-items:center;gap:20px;margin-bottom:24px">
+                  <div style="width:70px;height:70px;border-radius:50%;background:var(--gradient-accent);display:flex;align-items:center;justify-content:center;font-size:1.8rem;color:white;font-weight:800;position:relative;box-shadow:0 6px 20px var(--accent-glow)">
+                    👤
+                    <div style="position:absolute;bottom:0;right:0;width:24px;height:24px;background:var(--accent);border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:0.65rem;border:2px solid var(--bg-secondary)" onclick="Toast.info('Avatar upload coming soon!')">📷</div>
+                  </div>
+                  <div>
+                    <h3>PlayerOne</h3>
+                    <p class="text-muted text-sm">player@gamehub.com</p>
+                    <span class="badge badge-primary">Player</span>
+                  </div>
                 </div>
-                <div class="text-center">
-                  <div style="font-size:1.5rem;font-weight:800;color:var(--danger);" id="statLosses">0</div>
-                  <div class="text-xs text-muted">Losses</div>
+                <form onsubmit="event.preventDefault();Toast.success('Profile saved!')">
+                  <div class="form-row">
+                    <div class="form-group">
+                      <label class="form-label">Username</label>
+                      <input class="form-input" value="PlayerOne" />
+                    </div>
+                    <div class="form-group">
+                      <label class="form-label">Email</label>
+                      <input class="form-input" type="email" value="player@gamehub.com" />
+                    </div>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">Bio</label>
+                    <textarea class="form-textarea" placeholder="Tell us about yourself...">Love playing Chess and Tic Tac Toe! Always up for a challenge 🎮</textarea>
+                  </div>
+                  <button type="submit" class="btn btn-primary">💾 Save Profile</button>
+                </form>
+              </div>
+
+              <!-- Appearance -->
+              <div class="player-settings-tab" id="ptab-appearance" style="display:none">
+                <h2 style="margin-bottom:20px">🎨 Appearance</h2>
+                <div class="settings-section">
+                  <div class="settings-row">
+                    <label>Theme Mode</label>
+                    <select class="form-select" id="playerThemeMode" style="width:140px" onchange="ModeManager.apply(this.value)">
+                      <option value="dark">🌙 Dark</option>
+                      <option value="light">☀️ Light</option>
+                      <option value="neon">✨ Neon</option>
+                    </select>
+                  </div>
+                  <div class="settings-row">
+                    <label>Accent Color</label>
+                    <input type="color" value="#6366f1" onchange="
+                      document.documentElement.style.setProperty('--custom-accent-color', this.value);
+                      document.documentElement.setAttribute('data-custom-accent', '');
+                      localStorage.setItem('ghAccentColor', this.value);
+                    " />
+                  </div>
+                  <div class="settings-row">
+                    <label>Board Theme</label>
+                    <select class="form-select" style="width:140px" onchange="localStorage.setItem('ghBoardTheme', this.value)">
+                      <option value="classic">Classic</option>
+                      <option value="wooden">Wooden</option>
+                      <option value="neon">Neon</option>
+                      <option value="ocean">Ocean</option>
+                      <option value="royal">Royal</option>
+                    </select>
+                  </div>
                 </div>
-                <div class="text-center">
-                  <div style="font-size:1.5rem;font-weight:800;color:var(--warning);" id="statDraws">0</div>
-                  <div class="text-xs text-muted">Draws</div>
+              </div>
+
+              <!-- Sound -->
+              <div class="player-settings-tab" id="ptab-sound" style="display:none">
+                <h2 style="margin-bottom:20px">🔊 Sound</h2>
+                <div class="settings-section">
+                  <div class="settings-row">
+                    <label>Sound Effects</label>
+                    <label class="toggle"><input type="checkbox" checked onchange="SoundManager.setMuted(!this.checked)" /><span class="toggle-slider"></span></label>
+                  </div>
+                  <div class="settings-row">
+                    <label>Volume</label>
+                    <input type="range" min="0" max="100" value="50" oninput="SoundManager.setVolume(this.value/100)" />
+                  </div>
+                  <div class="settings-row">
+                    <label>Background Music</label>
+                    <label class="toggle"><input type="checkbox" /><span class="toggle-slider"></span></label>
+                  </div>
                 </div>
-                <div class="text-center">
-                  <div style="font-size:1.5rem;font-weight:800;color:var(--accent);" id="statTotal">0</div>
-                  <div class="text-xs text-muted">Total</div>
+              </div>
+
+              <!-- Privacy -->
+              <div class="player-settings-tab" id="ptab-privacy" style="display:none">
+                <h2 style="margin-bottom:20px">🔒 Privacy</h2>
+                <div class="settings-section">
+                  <div class="settings-row">
+                    <label>Show Online Status</label>
+                    <label class="toggle"><input type="checkbox" checked /><span class="toggle-slider"></span></label>
+                  </div>
+                  <div class="settings-row">
+                    <label>Allow Game Invites</label>
+                    <label class="toggle"><input type="checkbox" checked /><span class="toggle-slider"></span></label>
+                  </div>
+                  <div class="settings-row">
+                    <label>Show Match History</label>
+                    <label class="toggle"><input type="checkbox" checked /><span class="toggle-slider"></span></label>
+                  </div>
+                </div>
+                <div class="form-group mt-lg">
+                  <label class="form-label">Change Password</label>
+                  <input class="form-input mb-sm" type="password" placeholder="Current password" />
+                  <input class="form-input mb-sm" type="password" placeholder="New password" />
+                  <input class="form-input" type="password" placeholder="Confirm password" />
+                </div>
+                <button class="btn btn-primary mt-md" onclick="Toast.success('Password updated!')">🔐 Update Password</button>
+              </div>
+
+              <!-- About -->
+              <div class="player-settings-tab" id="ptab-pabout" style="display:none">
+                <h2 style="margin-bottom:20px">ℹ️ About</h2>
+                <div style="display:flex;align-items:center;gap:16px;margin-bottom:20px">
+                  <div class="brand-icon" style="width:56px;height:56px;font-size:1.5rem">GH</div>
+                  <div>
+                    <h3 class="text-gradient">Game Hub</h3>
+                    <p class="text-muted text-sm">by UPENDRA LABS</p>
+                  </div>
+                </div>
+                <div class="settings-section">
+                  <div class="settings-row"><label>Version</label><span class="text-muted">1.0.0</span></div>
+                  <div class="settings-row"><label>Games</label><span class="text-muted">6 Available</span></div>
+                  <div class="settings-row"><label>Developer</label><span class="text-muted">UPENDRA LABS</span></div>
                 </div>
               </div>
             </div>
-
-            <!-- Online Players -->
-            <div class="card">
-              <h4 class="mb-md flex items-center gap-sm">
-                <span class="status-dot" style="width:8px;height:8px;border-radius:50%;background:var(--success);display:inline-block;"></span>
-                Online Players
-              </h4>
-              <ul class="player-list" id="onlinePlayersList">
-              </ul>
-            </div>
           </div>
         </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Invite Friend Modal -->
+  <div class="modal-overlay" id="inviteModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>🎮 Invite to Game</h2>
+        <button class="modal-close" onclick="closeInviteModal()">✕</button>
       </div>
-    </main>
+      <p class="mb-md">Invite <b id="invitePlayerName">Player</b> to a game:</p>
+      <form onsubmit="sendGameInvite(event)">
+        <div class="form-group">
+          <label class="form-label">Game</label>
+          <select class="form-select" id="inviteGameType">
+            <option value="tictactoe">❌⭕ Tic Tac Toe</option>
+            <option value="chess">♟️ Chess</option>
+            <option value="rockpaper">✊ Rock Paper Scissors</option>
+            <option value="tigergoat">🐯 Tiger & Goat</option>
+            <option value="snake">🐍 Snake & Ladder</option>
+            <option value="ludo">🎲 Ludo</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Match Type</label>
+            <select class="form-select" id="inviteMatchType">
+              <option value="free">🆓 Free Match</option>
+              <option value="coin">🪙 Coin Match</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Entry Fee</label>
+            <input type="number" class="form-input" value="0" min="0" id="inviteEntryFee" />
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">📨 Send Invite</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Setup Game Modal -->
+  <div class="modal-overlay" id="setupGameModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="setupGameName">Setup Game</h2>
+        <button class="modal-close" onclick="closeSetupGameModal()">✕</button>
+      </div>
+      <input type="hidden" id="setupGameId" />
+      <form onsubmit="handleSetupGame(event)">
+        <div class="form-group">
+          <label class="form-label">Match Mode</label>
+          <select class="form-select" id="setupMode">
+            <option value="free">🆓 Free Match</option>
+            <option value="coin">🪙 Coin Match</option>
+            <option value="ai">🤖 vs AI</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Entry Fee</label>
+            <input type="number" class="form-input" value="0" min="0" id="setupEntryFee" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Rounds</label>
+            <input type="number" class="form-input" value="1" min="1" max="10" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Invite Players</label>
+          <div style="display:flex;flex-wrap:wrap;gap:6px" id="setupInvitePlayers"></div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">🚀 Start Game</button>
+      </form>
+    </div>
   </div>
 
   <script src="/js/shared.js"></script>
   <script>
-    if (!AuthHelper.requireAuth(['user', 'admin'])) { /* redirects */ }
+    // Match tabs
+    function showMatchTab(tabId, btn) {
+      document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('matchTab-' + tabId)?.classList.add('active');
+      btn?.classList.add('active');
 
-    const user = AuthHelper.getUser();
-    if (user) {
-      document.getElementById('userAvatar').textContent = user.username?.charAt(0).toUpperCase() || 'U';
-      document.getElementById('welcomeText').textContent = `Welcome back, ${user.username}!`;
-      document.getElementById('roleText').textContent = `${user.role.charAt(0).toUpperCase() + user.role.slice(1)} Account`;
+      // Populate completed matches body
+      if (tabId === 'completed' && typeof PLAYER_MATCHES !== 'undefined') {
+        const body = document.getElementById('completedMatchesBody');
+        if (body && !body.innerHTML.trim()) {
+          const GAME_TYPES_LOCAL = [
+            { id: 'tictactoe', name: 'Tic Tac Toe', emoji: '❌⭕' },
+            { id: 'chess', name: 'Chess', emoji: '♟️♚' },
+            { id: 'rockpaper', name: 'Rock Paper Scissors', emoji: '✊✋✌' },
+            { id: 'tigergoat', name: 'Tiger & Goat', emoji: '🐯🐐' },
+            { id: 'snake', name: 'Snake & Ladder', emoji: '🐍🪜' },
+            { id: 'ludo', name: 'Ludo', emoji: '🎲🏠' },
+          ];
+          body.innerHTML = PLAYER_MATCHES.map(m => {
+            const game = GAME_TYPES_LOCAL.find(g => g.id === m.game);
+            const rb = m.result === 'win' ? 'badge-success' : m.result === 'loss' ? 'badge-danger' : 'badge-warning';
+            return `<tr>
+              <td>${game?.emoji || '🎮'} ${game?.name || m.game}</td>
+              <td>${m.opponent}</td>
+              <td><span class="badge ${rb}">${m.result}</span></td>
+              <td style="font-weight:700;color:${m.coins.startsWith('+') ? 'var(--success)' : m.coins.startsWith('-') ? 'var(--danger)' : 'var(--text-muted)'}">${m.coins} 🪙</td>
+              <td><span class="badge badge-neutral">${m.type}</span></td>
+              <td class="text-muted text-sm">${m.date}</td>
+            </tr>`;
+          }).join('');
+        }
+      }
     }
 
-    // Load wallet balance
-    (async function loadBalance() {
-      try {
-        const resp = await AuthHelper.apiCall('/api/wallet');
-        if (resp && resp.ok) {
-          const data = await resp.json();
-          document.getElementById('dashCoinBalance').textContent = data.wallet?.balance || 0;
-        }
-      } catch(e) {}
-    })();
-
-    // Load online players (fake for now)
-    (function loadOnlinePlayers() {
-      const players = FakeOnlinePlayers.getRandomList(8);
-      const list = document.getElementById('onlinePlayersList');
-      list.innerHTML = players.map(p => `
-        <li class="player-list-item">
-          <span class="player-online-dot" style="${p.status === 'in-game' ? 'background:var(--warning)' : ''}"></span>
-          <span style="flex:1;font-size:0.88rem;">${p.username}</span>
-          <span class="badge ${p.status === 'online' ? 'badge-success' : 'badge-warning'}">${p.status}</span>
-        </li>
-      `).join('');
-    })();
-
-    // Load game history
-    (async function loadHistory() {
-      try {
-        const resp = await AuthHelper.apiCall('/api/users/recent-games');
-        if (resp && resp.ok) {
-          const data = await resp.json();
-          if (data.games && data.games.length > 0) {
-            const tbody = document.getElementById('gameHistoryBody');
-            tbody.innerHTML = data.games.map(g => `
-              <tr>
-                <td>${g.type}</td>
-                <td><span class="badge badge-neutral">${g.mode || 'online'}</span></td>
-                <td><span class="badge ${g.result === 'win' ? 'badge-success' : g.result === 'draw' ? 'badge-warning' : 'badge-danger'}">${g.result}</span></td>
-                <td>${g.coinsWon > 0 ? '+' + g.coinsWon : g.coinsLost > 0 ? '-' + g.coinsLost : '0'}</td>
-                <td class="text-muted text-sm">${new Date(g.date).toLocaleDateString()}</td>
-              </tr>
-            `).join('');
-          }
-          if (data.stats) {
-            document.getElementById('statWins').textContent = data.stats.wins || 0;
-            document.getElementById('statLosses').textContent = data.stats.losses || 0;
-            document.getElementById('statDraws').textContent = data.stats.draws || 0;
-            document.getElementById('statTotal').textContent = data.stats.total || 0;
-          }
-        }
-      } catch(e) {}
-    })();
+    // Populate setup invite players
+    setTimeout(() => {
+      const container = document.getElementById('setupInvitePlayers');
+      if (container && typeof ONLINE_PLAYERS !== 'undefined') {
+        container.innerHTML = ONLINE_PLAYERS.map(p => `
+          <label style="display:flex;align-items:center;gap:6px;padding:6px 12px;background:var(--bg-glass);border-radius:var(--radius-full);cursor:pointer;font-size:0.82rem;border:1px solid var(--border)">
+            <input type="checkbox" style="accent-color:var(--accent)" />
+            ${p.username}
+          </label>
+        `).join('');
+      }
+    }, 100);
   </script>
+  <script src="/user/js/player.js"></script>
 </body>
 </html>

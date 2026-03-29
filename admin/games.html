@@ -1,37 +1,10 @@
 <!DOCTYPE html>
-<html lang="en" data-mode="dark">
-<head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" /><title>Active Games | Admin | Game Hub</title><link rel="stylesheet" href="/css/main.css" /><link rel="stylesheet" href="/css/theme.css" /></head>
-<body>
-<div class="page-wrapper">
-  <header class="topbar"><a href="/" class="topbar-brand"><div class="brand-icon">GH</div><div><h1 class="text-gradient">Game Hub</h1><small>by UPENDRA LABS</small></div></a><nav class="topbar-nav"></nav><div class="topbar-actions"></div></header>
-  <main class="main-content"><div class="container">
-    <div class="flex justify-between items-center mb-lg"><h1>🎮 Active Games</h1><a href="/admin/dashboard.html" class="btn btn-ghost btn-sm">← Back</a></div>
-    <div id="gamesList"><div class="card text-center text-muted" style="padding:30px;"><div class="spinner" style="margin:0 auto 12px;"></div>Loading...</div></div>
-  </div></main>
-</div>
-<script src="/js/shared.js"></script>
-<script>
-if (!AuthHelper.requireAuth(['admin'])) {}
-const icons = { tictactoe:'❌⭕', snake:'🐍🪜', ludo:'🎲🏠' };
-const statColors = { waiting:'badge-warning', active:'badge-success', finished:'badge-neutral', cancelled:'badge-danger' };
-
-(async function() {
-  try {
-    const resp = await AuthHelper.apiCall('/api/admin/active-games');
-    if (resp?.ok) {
-      const { rooms } = await resp.json();
-      document.getElementById('gamesList').innerHTML = rooms.length ? rooms.map(r => `
-        <div class="card" style="display:flex;align-items:center;gap:16px;margin-bottom:12px;">
-          <div style="font-size:2rem;">${icons[r.gameType]||'🎮'}</div>
-          <div style="flex:1;">
-            <h4>${r.gameType} <span class="badge badge-neutral">${r.code}</span> <span class="badge ${statColors[r.status]}">${r.status}</span></h4>
-            <p class="text-sm text-muted">Players: ${(r.players||[]).map(p=>p.user?.username||'?').join(', ')} • Entry: ${r.entryFee} • Pool: ${r.prizePool||0}</p>
-          </div>
-          <div class="text-sm text-muted">${new Date(r.updatedAt).toLocaleString()}</div>
-        </div>
-      `).join('') : '<div class="card text-center text-muted" style="padding:30px;">No active games</div>';
-    }
-  } catch(e) { Toast.error('Failed to load'); }
-})();
-</script>
-</body></html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="refresh" content="0;url=/admin/dashboard.html" />
+  <title>Redirecting...</title>
+</head>
+<body><p>Redirecting to <a href="/admin/dashboard.html">Admin Dashboard</a>...</p></body>
+</html>

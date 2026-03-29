@@ -18,35 +18,93 @@
 
     <main class="main-content">
       <div class="container-sm" style="padding-top:40px;">
-        <!-- Test Credentials Box -->
-        <div class="test-credentials" id="testCreds">
-          <h3>🧪 Quick Test Access</h3>
-          <div class="cred-item">
-            <span><span class="cred-role">Admin</span> — admin@test.com / admin123</span>
-            <button class="cred-fill-btn" onclick="fillCreds('admin@test.com','admin123')">Fill</button>
+        <!-- Enhanced Quick Test Access Dashboard -->
+        <div class="test-dashboard slide-up" id="testDashboard" style="margin-bottom: 30px; background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 16px; padding: 24px; box-shadow: 0 10px 40px rgba(0,0,0,0.3); backdrop-filter: blur(10px);">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+            <h3 style="margin: 0; font-size: 1.25rem; display: flex; align-items: center; gap: 10px;">
+              <span style="background: var(--primary-color); color: white; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border-radius: 8px; font-size: 1rem;">🧪</span> 
+              Quick Test Access
+            </h3>
+            <span class="badge badge-outline" style="font-size: 0.7rem; opacity: 0.7;">Bypasses Server API</span>
           </div>
-          <div class="cred-item">
-            <span><span class="cred-role">User</span> — user@test.com / user123</span>
-            <button class="cred-fill-btn" onclick="fillCreds('user@test.com','user123')">Fill</button>
+
+          <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px;">
+            <!-- Admins -->
+            <div data-mock-email="admin@test.com" class="q-login-card admin" style="cursor: pointer; padding: 12px; background: rgba(99, 102, 241, 0.1); border: 1px solid rgba(99, 102, 241, 0.2); border-radius: 12px; transition: all 0.2s;">
+              <div style="display: flex; align-items: center; gap: 10px;">
+                <span style="font-size: 1.5rem;">👑</span>
+                <div>
+                  <div style="font-weight: 600; font-size: 0.9rem;">Main Admin</div>
+                  <div style="font-size: 0.7rem; color: var(--text-muted);">admin@test.com</div>
+                </div>
+              </div>
+            </div>
+            
+            <div data-mock-email="admin1@gamehub.com" class="q-login-card admin" style="cursor: pointer; padding: 12px; background: rgba(99, 102, 241, 0.1); border: 1px solid rgba(99, 102, 241, 0.2); border-radius: 12px; transition: all 0.2s;">
+              <div style="display: flex; align-items: center; gap: 10px;">
+                <span style="font-size: 1.5rem;">🛡️</span>
+                <div>
+                  <div style="font-weight: 600; font-size: 0.9rem;">Admin 1</div>
+                  <div style="font-size: 0.7rem; color: var(--text-muted);">admin1@gamehub.com</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Users -->
+            <div data-mock-email="user1@gamehub.com" class="q-login-card player" style="cursor: pointer; padding: 12px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 12px; transition: all 0.2s;">
+              <div style="display: flex; align-items: center; gap: 10px;">
+                <span style="font-size: 1.5rem;">👤</span>
+                <div>
+                  <div style="font-weight: 600; font-size: 0.9rem;">Player 1</div>
+                  <div style="font-size: 0.7rem; color: var(--text-muted);">user1@gamehub.com</div>
+                </div>
+              </div>
+            </div>
+
+            <div data-mock-email="user2@gamehub.com" class="q-login-card player" style="cursor: pointer; padding: 12px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 12px; transition: all 0.2s;">
+              <div style="display: flex; align-items: center; gap: 10px;">
+                <span style="font-size: 1.5rem;">👤</span>
+                <div>
+                  <div style="font-weight: 600; font-size: 0.9rem;">Player 2</div>
+                  <div style="font-size: 0.7rem; color: var(--text-muted);">user2@gamehub.com</div>
+                </div>
+              </div>
+            </div>
+
+            <div data-mock-email="user3@gamehub.com" class="q-login-card player" style="cursor: pointer; padding: 12px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 12px; transition: all 0.2s;">
+              <div style="display: flex; align-items: center; gap: 10px;">
+                <span style="font-size: 1.5rem;">👤</span>
+                <div>
+                  <div style="font-weight: 600; font-size: 0.9rem;">Player 3</div>
+                  <div style="font-size: 0.7rem; color: var(--text-muted);">user3@gamehub.com</div>
+                </div>
+              </div>
+            </div>
           </div>
-          <p class="text-xs text-muted mt-sm">These accounts are auto-created for testing. Click "Fill" to auto-populate fields.</p>
+          
+          <style>
+            .q-login-card:hover { transform: translateY(-3px); background: rgba(99, 102, 241, 0.2) !important; border-color: var(--primary-color) !important; }
+            .q-login-card.admin:hover { background: rgba(99, 102, 241, 0.25) !important; }
+          </style>
+
+          <p class="text-xs text-muted mt-md">Select any account above to log in instantly. This is for development testing and bypasses the server API.</p>
         </div>
 
-        <div class="form-card slide-up">
+        <div class="form-card">
           <h2 class="text-center mb-lg">🔐 Login to Game Hub</h2>
           <form id="loginForm">
             <div class="form-group">
               <label class="form-label" for="loginEmail">Email Address</label>
-              <input class="form-input" type="email" id="loginEmail" name="email" value="admin@test.com" placeholder="you@example.com" required autocomplete="email" />
+              <input class="form-input" type="email" id="loginEmail" name="email" value="" placeholder="you@example.com" required autocomplete="email" />
             </div>
             <div class="form-group">
               <label class="form-label" for="loginPassword">Password</label>
               <div style="position:relative">
-                <input class="form-input" type="password" id="loginPassword" name="password" value="admin123" placeholder="Enter your password" required autocomplete="current-password" />
+                <input class="form-input" type="password" id="loginPassword" name="password" value="" placeholder="Enter your password" required autocomplete="current-password" />
                 <button type="button" id="togglePwd" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);border:none;background:none;color:var(--text-muted);cursor:pointer;font-size:1rem;">👁</button>
               </div>
             </div>
-            <button type="submit" class="btn btn-primary btn-block btn-lg mt-md" id="loginBtn">Login</button>
+            <button type="submit" class="btn btn-primary btn-block btn-lg mt-md" id="loginBtn">Login via API</button>
           </form>
           <p class="text-center text-sm mt-md text-muted">
             Don't have an account? <a href="/register.html">Register here</a>
@@ -61,14 +119,26 @@
 
   <script src="/js/shared.js"></script>
   <script>
-    function fillCreds(email, pwd, autoLogin = false) {
-      document.getElementById('loginEmail').value = email;
-      document.getElementById('loginPassword').value = pwd;
-      SoundManager.play('click');
-      if (autoLogin) {
-        document.getElementById('loginForm').requestSubmit();
+    function directMockLogin(email) {
+      const account = MOCK_ACCOUNTS.find(a => a.email === email);
+      if (account) {
+        SoundManager.play('coin');
+        AuthHelper.mockLogin(account);
       }
     }
+
+    // Attach event listeners after content is loaded (CSP Friendly)
+    document.addEventListener('DOMContentLoaded', () => {
+      const dashboard = document.getElementById('testDashboard');
+      if (dashboard) {
+        dashboard.addEventListener('click', (e) => {
+          const card = e.target.closest('[data-mock-email]');
+          if (card) {
+            directMockLogin(card.dataset.mockEmail);
+          }
+        });
+      }
+    });
 
     document.getElementById('togglePwd').addEventListener('click', function() {
       const input = document.getElementById('loginPassword');

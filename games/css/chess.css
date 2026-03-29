@@ -65,7 +65,7 @@ body { background-color: var(--bg-main); color: var(--text-main); display: flex;
 .tabs button { flex: 1; background: none; border: none; color: var(--text-muted); padding: 10px; cursor: pointer; font-weight: bold; }
 .tabs button.active { color: white; border-bottom: 3px solid white; }
 .tab-content { display: flex; flex-direction: column; gap: 15px; }
-.hidden { display: none !important; }
+.chess-hidden { display: none !important; }
 
 .settings-group { display: flex; flex-direction: column; gap: 5px; }
 label { font-size: 14px; color: var(--text-muted); }

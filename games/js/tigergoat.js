@@ -1,31 +1,30 @@
+/* =========================================================
+   TIGER & GOAT (Bagh Chal) — Full Game with Setup Gate
+   Customizable icons, history, win overlay
+   by UPENDRA LABS
+   ========================================================= */
+
 const SIZE = 5;
 const NODES = SIZE * SIZE;
-const EMPTY = 0;
-const TIGER = 1;
-const GOAT = 2;
-
-const DIRECTIONS = [
-	[-1, 0],
-	[1, 0],
-	[0, -1],
-	[0, 1],
-	[-1, -1],
-	[-1, 1],
-	[1, -1],
-	[1, 1]
-];
+const EMPTY = 0, TIGER = 1, GOAT = 2;
+const DIRECTIONS = [[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[-1,1],[1,-1],[1,1]];
+const ALL_THEMES = ['classic','wooden','neon','ocean','royal','midnight','emerald'];
 
 const sideSelect = document.getElementById('side-select');
 const opponentSelect = document.getElementById('opponent-select');
 const difficultySelect = document.getElementById('difficulty-select');
 const startButton = document.getElementById('start-btn');
 const resetButton = document.getElementById('reset-btn');
-
 const statusText = document.getElementById('status-text');
 const goatsLeftText = document.getElementById('goats-left-text');
 const capturedText = document.getElementById('captured-text');
 const linesSvg = document.getElementById('board-lines');
 const nodesContainer = document.getElementById('board-nodes');
+const boardContainer = document.getElementById('boardContainer');
+
+let tigerEmoji = '🐯';
+let goatEmoji = '🐐';
+let gameHistory = JSON.parse(localStorage.getItem('tgHistory') || '[]');
 
 const adjacency = buildAdjacency();
 const edges = buildEdges(adjacency);
@@ -34,666 +33,483 @@ let state = createInitialState();
 let selectedNode = null;
 let highlightedTargets = new Set();
 let aiTimeout = null;
+let gameStarted = false;
 
-// --- GAME HUB SOCKET & ONLINE INTEGRATION ---
-let socket = null;
-let currentRoomCode = null;
-let myUserId = null;
+// Socket
+let socket = null, currentRoomCode = null;
+
+init();
+
+function init() {
+  bindControls();
+  initSocket();
+  initGameHubUI();
+  renderHistory();
+  updateSetupDisplay();
+}
+
+function bindControls() {
+  startButton.addEventListener('click', () => {
+    gameStarted = true;
+    document.getElementById('setup-gate').classList.add('hidden');
+    document.getElementById('game-area').classList.remove('hidden');
+    startMatch();
+  });
+
+  resetButton.addEventListener('click', () => {
+    clearAiTurn();
+    gameStarted = false;
+    document.getElementById('setup-gate').classList.remove('hidden');
+    document.getElementById('game-area').classList.add('hidden');
+    state = createInitialState();
+    selectedNode = null;
+    highlightedTargets.clear();
+    updateSetupDisplay();
+  });
+
+  document.getElementById('playAgainBtn')?.addEventListener('click', () => {
+    document.getElementById('winOverlay').classList.remove('active');
+    startMatch();
+  });
+
+  opponentSelect.addEventListener('change', () => {
+    difficultySelect.disabled = opponentSelect.value !== 'computer';
+    const panel = document.getElementById('onlinePanel');
+    if (panel) panel.classList.toggle('hidden', opponentSelect.value !== 'online');
+    updateSetupDisplay();
+  });
+
+  sideSelect.addEventListener('change', updateSetupDisplay);
+  difficultySelect.addEventListener('change', updateSetupDisplay);
+
+  document.getElementById('tiger-style')?.addEventListener('change', e => { tigerEmoji = e.target.value; if (gameStarted) render(); });
+  document.getElementById('goat-style')?.addEventListener('change', e => { goatEmoji = e.target.value; if (gameStarted) render(); });
+  document.getElementById('clearHistBtn')?.addEventListener('click', () => { gameHistory = []; localStorage.removeItem('tgHistory'); renderHistory(); Toast.info('History cleared'); });
+
+  // Online
+  document.getElementById('createBtn')?.addEventListener('click', () => {
+    if (!socket) return;
+    const fee = document.getElementById('entryFee')?.value || 0;
+    socket.emit('tigergoat:createRoom', { entryFee: fee }, res => {
+      if (!res.ok) return Toast.error(res.message);
+      currentRoomCode = res.state.roomCode;
+      document.getElementById('inviteBox').textContent = res.state.inviteLink || res.state.roomCode;
+      document.getElementById('inviteBox').classList.remove('hidden');
+      Toast.success('Room created!');
+    });
+  });
+  document.getElementById('joinBtn')?.addEventListener('click', () => {
+    if (!socket) return;
+    const code = document.getElementById('roomCode')?.value;
+    if (!code) return;
+    socket.emit('tigergoat:joinRoom', { roomCode: code }, res => {
+      if (!res.ok) return Toast.error(res.message);
+      currentRoomCode = res.state.roomCode;
+      Toast.success('Joined!');
+    });
+  });
+}
+
+function updateSetupDisplay() {
+  const side = sideSelect.value;
+  const opp = opponentSelect.value;
+  const goatPlayer = document.getElementById('goat-player');
+  const tigerPlayer = document.getElementById('tiger-player');
+  if (opp === 'computer') {
+    goatPlayer.textContent = side === 'goat' ? 'You' : `AI (${difficultySelect.value})`;
+    tigerPlayer.textContent = side === 'tiger' ? 'You' : `AI (${difficultySelect.value})`;
+  } else {
+    goatPlayer.textContent = 'Player 1 (Goat)';
+    tigerPlayer.textContent = 'Player 2 (Tiger)';
+  }
+}
 
 function initSocket() {
   if (typeof io === 'undefined') return;
   socket = io();
 
-  socket.on('connect', () => {
-    const token = AuthHelper.getToken();
-    if (token) {
-      AuthHelper.apiCall('/api/auth/me').then(async r => {
-        if(r && r.ok) {
-          const d = await r.json();
-          myUserId = d.user._id;
-        }
-      });
+  socket.on('tigergoat:state', serverState => {
+    if (serverState.roomCode !== currentRoomCode) return;
+    if (serverState.status === 'active' && serverState.customState && serverState.customState.turn) {
+      // Sync local state to server custom state
+      state.board = serverState.customState.board;
+      state.turn = serverState.customState.turn;
+      state.goatsPlaced = serverState.customState.goatsPlaced;
+      state.goatsCaptured = serverState.customState.goatsCaptured;
+      render();
     }
   });
 
-  socket.on('tigergoat:state', (newState) => {
-     if (newState.status === 'active') {
-       // Just mapping basic game start event right now. Full move sharing goes here.
-       Toast.info("Online match started!");
-     }
-  });
+  // Intercept the end of turn if online
+  const origEndTurn = endTurnAndCheckWin;
+  window.endTurnAndCheckWin = function() {
+    origEndTurn();
+    if (state.settings.opponent === 'online' && socket && currentRoomCode) {
+      socket.emit('tigergoat:move', {
+        roomCode: currentRoomCode,
+        syncState: {
+          board: state.board, turn: state.turn, goatsPlaced: state.goatsPlaced, goatsCaptured: state.goatsCaptured
+        }
+      }, () => {});
+      
+      if (state.winner) {
+         // I am the winner, or someone won. MVP: Notify backend.
+         const isDraw = state.winner === 'draw';
+         socket.emit('tigergoat:gameOver', { roomCode: currentRoomCode, isDraw, winnerUserId: AuthHelper.getUser()?.id }, () => {});
+      }
+    }
+  };
 }
 
 function initGameHubUI() {
   const fsBtn = document.getElementById('fullscreenBtn');
-  if(fsBtn) fsBtn.addEventListener('click', () => FullScreenHelper.toggle());
+  if (fsBtn) fsBtn.addEventListener('click', () => FullScreenHelper.toggle(boardContainer || document.getElementById('game-area')));
 
-  const setBtn = document.getElementById('settingsGameBtn');
-  if(setBtn) setBtn.addEventListener('click', () => SettingsModal.open());
+  const setBtn = document.getElementById('settingsBtn');
+  if (setBtn) setBtn.addEventListener('click', () => { if (typeof SettingsModal !== 'undefined') SettingsModal.open(); });
 
   const boardThemeSelect = document.getElementById('boardTheme');
-  if(boardThemeSelect) {
-    boardThemeSelect.value = BoardThemeManager.get();
-    boardThemeSelect.addEventListener('change', e => BoardThemeManager.set(e.target.value));
+  if (boardThemeSelect) {
+    const saved = localStorage.getItem('ghBoardTheme') || 'classic';
+    boardThemeSelect.value = saved;
+    if (boardContainer) {
+      ALL_THEMES.forEach(t => boardContainer.classList.remove(`board-${t}`));
+      boardContainer.classList.add(`board-${saved}`);
+    }
+    boardThemeSelect.addEventListener('change', e => {
+      if (boardContainer) {
+        ALL_THEMES.forEach(t => boardContainer.classList.remove(`board-${t}`));
+        boardContainer.classList.add(`board-${e.target.value}`);
+      }
+      localStorage.setItem('ghBoardTheme', e.target.value);
+    });
   }
-}
-// ----------------------------------------
-
-init();
-
-function init() {
-	drawBoardLines();
-	createBoardNodes();
-	bindControls();
-	render();
-    initSocket();
-    initGameHubUI();
-}
-
-function bindControls() {
-	startButton.addEventListener('click', startMatch);
-	resetButton.addEventListener('click', () => {
-		clearAiTurn();
-		state = createInitialState();
-		selectedNode = null;
-		highlightedTargets.clear();
-		render();
-	});
-
-	opponentSelect.addEventListener('change', () => {
-		difficultySelect.disabled = opponentSelect.value !== 'computer';
-        const panel = document.getElementById('onlinePanel');
-        if(panel) {
-          if (opponentSelect.value === 'online') {
-            panel.classList.remove('hidden');
-          } else {
-            panel.classList.add('hidden');
-          }
-        }
-	});
-
-	difficultySelect.disabled = opponentSelect.value !== 'computer';
-    
-    // Online buttons
-    document.getElementById('createBtn')?.addEventListener('click', () => {
-      if (!AuthHelper.isLoggedIn()) return Toast.error('Login required');
-      const fee = document.getElementById('entryFee')?.value || 0;
-      socket.emit('tigergoat:createRoom', { entryFee: fee }, res => {
-        if (!res.ok) return Toast.error(res.message);
-        currentRoomCode = res.state.roomCode;
-        document.getElementById('inviteBox').textContent = res.state.inviteLink || res.state.roomCode;
-        document.getElementById('inviteBox').classList.remove('hidden');
-        Toast.success('Room created!');
-      });
-    });
-
-    document.getElementById('joinBtn')?.addEventListener('click', () => {
-      if (!AuthHelper.isLoggedIn()) return Toast.error('Login required');
-      const code = document.getElementById('roomCode')?.value;
-      if (!code) return;
-      socket.emit('tigergoat:joinRoom', { roomCode: code }, res => {
-        if (!res.ok) return Toast.error(res.message);
-        currentRoomCode = res.state.roomCode;
-        Toast.success('Joined room!');
-      });
-    });
 }
 
 function startMatch() {
-	clearAiTurn();
-	state = createInitialState();
-	state.settings = {
-		side: sideSelect.value,
-		opponent: opponentSelect.value,
-		difficulty: difficultySelect.value
-	};
-	selectedNode = null;
-	highlightedTargets.clear();
-	render();
-	maybeTakeComputerTurn();
+  clearAiTurn();
+  state = createInitialState();
+  state.settings = { side: sideSelect.value, opponent: opponentSelect.value, difficulty: difficultySelect.value };
+  selectedNode = null;
+  highlightedTargets.clear();
+
+  document.getElementById('winOverlay')?.classList.remove('active');
+
+  drawBoardLines();
+  createBoardNodes();
+  render();
+  maybeTakeComputerTurn();
 }
 
 function createInitialState() {
-	const board = Array(NODES).fill(EMPTY);
-	[0, 4, 20, 24].forEach(index => {
-		board[index] = TIGER;
-	});
-
-	return {
-		board,
-		turn: 'goat',
-		goatsPlaced: 0,
-		goatsCaptured: 0,
-		winner: null,
-		settings: {
-			side: 'goat',
-			opponent: 'human',
-			difficulty: 'basic'
-		}
-	};
+  const board = Array(NODES).fill(EMPTY);
+  [0, 4, 20, 24].forEach(i => { board[i] = TIGER; });
+  return { board, turn: 'goat', goatsPlaced: 0, goatsCaptured: 0, winner: null, settings: { side: 'goat', opponent: 'human', difficulty: 'basic' } };
 }
 
 function createBoardNodes() {
-	nodesContainer.innerHTML = '';
-	for (let i = 0; i < NODES; i += 1) {
-		const [row, col] = rc(i);
-		const node = document.createElement('button');
-		node.className = 'node empty';
-		node.dataset.index = String(i);
-		node.style.left = `${(col / (SIZE - 1)) * 100}%`;
-		node.style.top = `${(row / (SIZE - 1)) * 100}%`;
-		node.addEventListener('click', () => handleNodeClick(i));
-		nodesContainer.appendChild(node);
-	}
+  nodesContainer.innerHTML = '';
+  for (let i = 0; i < NODES; i++) {
+    const [row, col] = rc(i);
+    const node = document.createElement('button');
+    node.className = 'node empty';
+    node.dataset.index = String(i);
+    node.style.left = `${(col / (SIZE - 1)) * 100}%`;
+    node.style.top = `${(row / (SIZE - 1)) * 100}%`;
+    node.addEventListener('click', () => handleNodeClick(i));
+    nodesContainer.appendChild(node);
+  }
 }
 
 function drawBoardLines() {
-	linesSvg.innerHTML = '';
-	edges.forEach(([from, to]) => {
-		const [r1, c1] = rc(from);
-		const [r2, c2] = rc(to);
-		const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-		line.setAttribute('x1', String((c1 / (SIZE - 1)) * 100));
-		line.setAttribute('y1', String((r1 / (SIZE - 1)) * 100));
-		line.setAttribute('x2', String((c2 / (SIZE - 1)) * 100));
-		line.setAttribute('y2', String((r2 / (SIZE - 1)) * 100));
-		linesSvg.appendChild(line);
-	});
+  linesSvg.innerHTML = '';
+  edges.forEach(([from, to]) => {
+    const [r1, c1] = rc(from);
+    const [r2, c2] = rc(to);
+    const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    line.setAttribute('x1', String((c1 / (SIZE - 1)) * 100));
+    line.setAttribute('y1', String((r1 / (SIZE - 1)) * 100));
+    line.setAttribute('x2', String((c2 / (SIZE - 1)) * 100));
+    line.setAttribute('y2', String((r2 / (SIZE - 1)) * 100));
+    linesSvg.appendChild(line);
+  });
 }
 
 function handleNodeClick(index) {
-	if (state.winner || isComputerTurn()) return;
-
-	if (state.turn === 'goat') {
-		handleGoatTurn(index);
-	} else {
-		handleTigerTurn(index);
-	}
-
-	render();
-	maybeTakeComputerTurn();
+  if (state.winner || isComputerTurn()) return;
+  if (state.turn === 'goat') handleGoatTurn(index);
+  else handleTigerTurn(index);
+  render();
+  maybeTakeComputerTurn();
 }
 
 function handleGoatTurn(index) {
-	const inPlacement = state.goatsPlaced < 20;
-
-	if (inPlacement) {
-		if (state.board[index] !== EMPTY) return;
-		state.board[index] = GOAT;
-		state.goatsPlaced += 1;
-		endTurnAndCheckWin();
-		return;
-	}
-
-	if (selectedNode === null) {
-		if (state.board[index] !== GOAT) return;
-		selectedNode = index;
-		highlightedTargets = new Set(getGoatMoves(index, state.board).map(move => move.to));
-		return;
-	}
-
-	if (selectedNode === index) {
-		clearSelection();
-		return;
-	}
-
-	const moves = getGoatMoves(selectedNode, state.board);
-	const move = moves.find(candidate => candidate.to === index);
-	if (!move) {
-		if (state.board[index] === GOAT) {
-			selectedNode = index;
-			highlightedTargets = new Set(getGoatMoves(index, state.board).map(candidate => candidate.to));
-		}
-		return;
-	}
-
-	applyMove(state, move, 'goat');
-	endTurnAndCheckWin();
-	clearSelection();
+  const inPlacement = state.goatsPlaced < 20;
+  if (inPlacement) {
+    if (state.board[index] !== EMPTY) return;
+    state.board[index] = GOAT;
+    state.goatsPlaced++;
+    endTurnAndCheckWin();
+    return;
+  }
+  if (selectedNode === null) {
+    if (state.board[index] !== GOAT) return;
+    selectedNode = index;
+    highlightedTargets = new Set(getGoatMoves(index, state.board).map(m => m.to));
+    return;
+  }
+  if (selectedNode === index) { clearSelection(); return; }
+  const moves = getGoatMoves(selectedNode, state.board);
+  const move = moves.find(m => m.to === index);
+  if (!move) {
+    if (state.board[index] === GOAT) { selectedNode = index; highlightedTargets = new Set(getGoatMoves(index, state.board).map(m => m.to)); }
+    return;
+  }
+  applyMove(state, move, 'goat');
+  endTurnAndCheckWin();
+  clearSelection();
 }
 
 function handleTigerTurn(index) {
-	if (selectedNode === null) {
-		if (state.board[index] !== TIGER) return;
-		selectedNode = index;
-		highlightedTargets = new Set(getTigerMoves(index, state.board).map(move => move.to));
-		return;
-	}
-
-	if (selectedNode === index) {
-		clearSelection();
-		return;
-	}
-
-	const moves = getTigerMoves(selectedNode, state.board);
-	const move = moves.find(candidate => candidate.to === index);
-	if (!move) {
-		if (state.board[index] === TIGER) {
-			selectedNode = index;
-			highlightedTargets = new Set(getTigerMoves(index, state.board).map(candidate => candidate.to));
-		}
-		return;
-	}
-
-	applyMove(state, move, 'tiger');
-	endTurnAndCheckWin();
-	clearSelection();
+  if (selectedNode === null) {
+    if (state.board[index] !== TIGER) return;
+    selectedNode = index;
+    highlightedTargets = new Set(getTigerMoves(index, state.board).map(m => m.to));
+    return;
+  }
+  if (selectedNode === index) { clearSelection(); return; }
+  const moves = getTigerMoves(selectedNode, state.board);
+  const move = moves.find(m => m.to === index);
+  if (!move) {
+    if (state.board[index] === TIGER) { selectedNode = index; highlightedTargets = new Set(getTigerMoves(index, state.board).map(m => m.to)); }
+    return;
+  }
+  applyMove(state, move, 'tiger');
+  endTurnAndCheckWin();
+  clearSelection();
 }
 
-function clearSelection() {
-	selectedNode = null;
-	highlightedTargets.clear();
-}
+function clearSelection() { selectedNode = null; highlightedTargets.clear(); }
 
 function endTurnAndCheckWin() {
-	state.winner = checkWinner(state);
-	if (!state.winner) {
-		state.turn = state.turn === 'goat' ? 'tiger' : 'goat';
-		state.winner = checkWinner(state);
-	}
+  state.winner = checkWinner(state);
+  if (!state.winner) { state.turn = state.turn === 'goat' ? 'tiger' : 'goat'; state.winner = checkWinner(state); }
+  if (state.winner) {
+    const overlay = document.getElementById('winOverlay');
+    const text = document.getElementById('winText');
+    if (text) text.textContent = state.winner === 'tiger' ? '🐅 Tigers Win!' : '🐐 Goats Win!';
+    setTimeout(() => { if (overlay) overlay.classList.add('active'); }, 500);
+    if (typeof SoundManager !== 'undefined') SoundManager.play('win');
+    if (typeof showConfetti !== 'undefined') showConfetti(40);
+    saveHistory();
+  }
+}
+
+function saveHistory() {
+  gameHistory.unshift({
+    winner: state.winner === 'tiger' ? 'Tiger' : 'Goat',
+    goatsCaptured: state.goatsCaptured,
+    mode: state.settings.opponent,
+    date: new Date().toLocaleString()
+  });
+  if (gameHistory.length > 20) gameHistory.pop();
+  localStorage.setItem('tgHistory', JSON.stringify(gameHistory));
+  renderHistory();
+}
+
+function renderHistory() {
+  const panel = document.getElementById('historyPanel');
+  if (!panel) return;
+  if (gameHistory.length === 0) { panel.innerHTML = '<p class="text-muted text-xs">No games yet</p>'; return; }
+  panel.innerHTML = gameHistory.slice(0, 10).map(h => `
+    <div class="history-entry">
+      <span class="history-result win">${h.winner === 'Tiger' ? '🐅' : '🐐'} ${h.winner} wins (${h.goatsCaptured} captured)</span>
+      <span class="history-date">${h.date}</span>
+    </div>
+  `).join('');
 }
 
 function maybeTakeComputerTurn() {
-	if (!isComputerTurn() || state.winner) return;
-	clearAiTurn();
-	aiTimeout = setTimeout(() => {
-		const aiSide = getComputerSide();
-		const move = chooseComputerMove(state, aiSide, state.settings.difficulty);
-		if (!move) {
-			state.winner = aiSide === 'goat' ? 'tiger' : 'goat';
-			render();
-			return;
-		}
-		applyMove(state, move, aiSide);
-		endTurnAndCheckWin();
-		clearSelection();
-		render();
-		maybeTakeComputerTurn();
-	}, 360);
+  if (!isComputerTurn() || state.winner) return;
+  clearAiTurn();
+  aiTimeout = setTimeout(() => {
+    const aiSide = getComputerSide();
+    const move = chooseComputerMove(state, aiSide, state.settings.difficulty);
+    if (!move) { state.winner = aiSide === 'goat' ? 'tiger' : 'goat'; render(); return; }
+    applyMove(state, move, aiSide);
+    endTurnAndCheckWin();
+    clearSelection();
+    render();
+    maybeTakeComputerTurn();
+  }, 360);
 }
 
-function clearAiTurn() {
-	if (aiTimeout) {
-		clearTimeout(aiTimeout);
-		aiTimeout = null;
-	}
+function clearAiTurn() { if (aiTimeout) { clearTimeout(aiTimeout); aiTimeout = null; } }
+function isComputerTurn() { if (state.settings.opponent !== 'computer') return false; return state.turn === getComputerSide(); }
+function getComputerSide() { return state.settings.side === 'goat' ? 'tiger' : 'goat'; }
+
+function chooseComputerMove(s, side, diff) {
+  if (diff === 'basic') return pickRandom(generateAllMoves(s, side));
+  if (diff === 'medium') return chooseMediumMove(s, side);
+  return chooseHardMove(s, side);
 }
 
-function isComputerTurn() {
-	if (state.settings.opponent !== 'computer') return false;
-	return state.turn === getComputerSide();
+function chooseMediumMove(s, side) {
+  const moves = generateAllMoves(s, side);
+  if (!moves.length) return null;
+  if (side === 'tiger') { const caps = moves.filter(m => m.capture !== null); return caps.length ? pickRandom(caps) : pickRandom(moves); }
+  const danger = getTigerCaptureLandingSpots(s.board);
+  if (danger.length) {
+    if (s.goatsPlaced < 20) { const b = moves.find(m => m.from === null && danger.includes(m.to)); if (b) return b; }
+    else { const b = moves.find(m => danger.includes(m.to)); if (b) return b; }
+  }
+  return pickRandom(moves);
 }
 
-function getComputerSide() {
-	return state.settings.side === 'goat' ? 'tiger' : 'goat';
+function chooseHardMove(s, aiSide) {
+  const depth = s.goatsPlaced < 8 ? 2 : s.goatsPlaced < 20 ? 3 : 4;
+  const { move } = minimaxRoot(s, aiSide, depth);
+  return move;
 }
 
-function chooseComputerMove(currentState, side, difficulty) {
-	if (difficulty === 'basic') {
-		const legalMoves = generateAllMoves(currentState, side);
-		return pickRandom(legalMoves);
-	}
-
-	if (difficulty === 'medium') {
-		return chooseMediumMove(currentState, side);
-	}
-
-	return chooseHardMove(currentState, side);
+function minimaxRoot(s, aiSide, depth) {
+  const moves = generateAllMoves(s, aiSide);
+  if (!moves.length) return { score: -99999, move: null };
+  let bestScore = -Infinity, bestMove = moves[0], alpha = -Infinity;
+  const beta = Infinity;
+  for (const move of orderMoves(moves, aiSide)) {
+    const ns = cloneState(s);
+    applyMove(ns, move, aiSide);
+    ns.winner = checkWinner(ns);
+    if (!ns.winner) ns.turn = aiSide === 'goat' ? 'tiger' : 'goat';
+    const score = minimaxEval(ns, aiSide, depth - 1, alpha, beta, false);
+    if (score > bestScore) { bestScore = score; bestMove = move; }
+    alpha = Math.max(alpha, bestScore);
+  }
+  return { score: bestScore, move: bestMove };
 }
 
-function chooseMediumMove(currentState, side) {
-	const moves = generateAllMoves(currentState, side);
-	if (!moves.length) return null;
-
-	if (side === 'tiger') {
-		const captures = moves.filter(move => move.capture !== null);
-		return captures.length ? pickRandom(captures) : pickRandom(moves);
-	}
-
-	const dangerSpots = getTigerCaptureLandingSpots(currentState.board);
-	if (dangerSpots.length) {
-		if (currentState.goatsPlaced < 20) {
-			const blocker = moves.find(move => move.from === null && dangerSpots.includes(move.to));
-			if (blocker) return blocker;
-		} else {
-			const blocker = moves.find(move => dangerSpots.includes(move.to));
-			if (blocker) return blocker;
-		}
-	}
-
-	return pickRandom(moves);
-}
-
-function chooseHardMove(currentState, aiSide) {
-	const depth = chooseDepth(currentState);
-	const { move } = minimaxRoot(currentState, aiSide, depth);
-	return move;
-}
-
-function chooseDepth(currentState) {
-	if (currentState.goatsPlaced < 8) return 2;
-	if (currentState.goatsPlaced < 20) return 3;
-	return 4;
-}
-
-function minimaxRoot(currentState, aiSide, depth) {
-	const moves = generateAllMoves(currentState, aiSide);
-	if (!moves.length) return { score: -99999, move: null };
-
-	let bestScore = -Infinity;
-	let bestMove = moves[0];
-	let alpha = -Infinity;
-	const beta = Infinity;
-
-	const orderedMoves = orderMoves(moves, aiSide);
-	for (const move of orderedMoves) {
-		const nextState = cloneState(currentState);
-		applyMove(nextState, move, aiSide);
-		nextState.winner = checkWinner(nextState);
-		if (!nextState.winner) nextState.turn = aiSide === 'goat' ? 'tiger' : 'goat';
-
-		const score = minimax(nextState, aiSide, depth - 1, alpha, beta, false);
-		if (score > bestScore) {
-			bestScore = score;
-			bestMove = move;
-		}
-		alpha = Math.max(alpha, bestScore);
-	}
-
-	return { score: bestScore, move: bestMove };
-}
-
-function minimax(currentState, aiSide, depth, alpha, beta, maximizing) {
-	const winner = checkWinner(currentState);
-	if (winner || depth === 0) {
-		return evaluateBoard(currentState, aiSide, winner);
-	}
-
-	const sideToPlay = maximizing ? aiSide : aiSide === 'goat' ? 'tiger' : 'goat';
-	const moves = generateAllMoves(currentState, sideToPlay);
-	if (!moves.length) {
-		return evaluateBoard(currentState, aiSide, sideToPlay === 'goat' ? 'tiger' : 'goat');
-	}
-
-	const orderedMoves = orderMoves(moves, sideToPlay).slice(0, 26);
-
-	if (maximizing) {
-		let value = -Infinity;
-		for (const move of orderedMoves) {
-			const nextState = cloneState(currentState);
-			applyMove(nextState, move, sideToPlay);
-			nextState.turn = sideToPlay === 'goat' ? 'tiger' : 'goat';
-			value = Math.max(value, minimax(nextState, aiSide, depth - 1, alpha, beta, false));
-			alpha = Math.max(alpha, value);
-			if (alpha >= beta) break;
-		}
-		return value;
-	}
-
-	let value = Infinity;
-	for (const move of orderedMoves) {
-		const nextState = cloneState(currentState);
-		applyMove(nextState, move, sideToPlay);
-		nextState.turn = sideToPlay === 'goat' ? 'tiger' : 'goat';
-		value = Math.min(value, minimax(nextState, aiSide, depth - 1, alpha, beta, true));
-		beta = Math.min(beta, value);
-		if (beta <= alpha) break;
-	}
-	return value;
+function minimaxEval(s, aiSide, depth, alpha, beta, maximizing) {
+  const w = checkWinner(s);
+  if (w || depth === 0) return evaluateBoard(s, aiSide, w);
+  const side = maximizing ? aiSide : (aiSide === 'goat' ? 'tiger' : 'goat');
+  const moves = generateAllMoves(s, side);
+  if (!moves.length) return evaluateBoard(s, aiSide, side === 'goat' ? 'tiger' : 'goat');
+  const ordered = orderMoves(moves, side).slice(0, 26);
+  if (maximizing) {
+    let val = -Infinity;
+    for (const m of ordered) { const ns = cloneState(s); applyMove(ns, m, side); ns.turn = side === 'goat' ? 'tiger' : 'goat'; val = Math.max(val, minimaxEval(ns, aiSide, depth - 1, alpha, beta, false)); alpha = Math.max(alpha, val); if (alpha >= beta) break; }
+    return val;
+  }
+  let val = Infinity;
+  for (const m of ordered) { const ns = cloneState(s); applyMove(ns, m, side); ns.turn = side === 'goat' ? 'tiger' : 'goat'; val = Math.min(val, minimaxEval(ns, aiSide, depth - 1, alpha, beta, true)); beta = Math.min(beta, val); if (beta <= alpha) break; }
+  return val;
 }
 
 function orderMoves(moves, side) {
-	return [...moves].sort((a, b) => {
-		const aCapture = a.capture !== null ? 1 : 0;
-		const bCapture = b.capture !== null ? 1 : 0;
-		if (aCapture !== bCapture) return bCapture - aCapture;
-		if (side === 'goat') return a.from === null ? -1 : 1;
-		return 0;
-	});
+  return [...moves].sort((a, b) => { const ac = a.capture !== null ? 1 : 0, bc = b.capture !== null ? 1 : 0; if (ac !== bc) return bc - ac; if (side === 'goat') return a.from === null ? -1 : 1; return 0; });
 }
 
-function evaluateBoard(currentState, aiSide, winner) {
-	if (winner === 'tiger') {
-		return aiSide === 'tiger' ? 100000 : -100000;
-	}
-	if (winner === 'goat') {
-		return aiSide === 'goat' ? 100000 : -100000;
-	}
-
-	const tigerMoves = generateAllMoves(currentState, 'tiger').length;
-	const goatMoves = generateAllMoves(currentState, 'goat').length;
-	const trapped = countTrappedTigers(currentState.board);
-
-	const tigerScore =
-		currentState.goatsCaptured * 140 +
-		tigerMoves * 3 +
-		trapped * -20 +
-		(20 - currentState.goatsPlaced) * 2;
-
-	const goatScore =
-		trapped * 40 +
-		goatMoves * 2 +
-		(20 - currentState.goatsCaptured) * 2;
-
-	const netScore = tigerScore - goatScore;
-	return aiSide === 'tiger' ? netScore : -netScore;
+function evaluateBoard(s, aiSide, winner) {
+  if (winner === 'tiger') return aiSide === 'tiger' ? 100000 : -100000;
+  if (winner === 'goat') return aiSide === 'goat' ? 100000 : -100000;
+  const tm = generateAllMoves(s, 'tiger').length, gm = generateAllMoves(s, 'goat').length, tr = countTrappedTigers(s.board);
+  const ts = s.goatsCaptured * 140 + tm * 3 + tr * -20 + (20 - s.goatsPlaced) * 2;
+  const gs = tr * 40 + gm * 2 + (20 - s.goatsCaptured) * 2;
+  const net = ts - gs;
+  return aiSide === 'tiger' ? net : -net;
 }
 
 function getTigerCaptureLandingSpots(board) {
-	const spots = [];
-	board.forEach((piece, index) => {
-		if (piece !== TIGER) return;
-		getTigerMoves(index, board)
-			.filter(move => move.capture !== null)
-			.forEach(move => {
-				if (!spots.includes(move.to)) spots.push(move.to);
-			});
-	});
-	return spots;
+  const spots = [];
+  board.forEach((p, i) => { if (p !== TIGER) return; getTigerMoves(i, board).filter(m => m.capture !== null).forEach(m => { if (!spots.includes(m.to)) spots.push(m.to); }); });
+  return spots;
 }
 
-function generateAllMoves(currentState, side) {
-	const moves = [];
-	if (side === 'goat') {
-		if (currentState.goatsPlaced < 20) {
-			currentState.board.forEach((piece, index) => {
-				if (piece === EMPTY) {
-					moves.push({ from: null, to: index, capture: null });
-				}
-			});
-			return moves;
-		}
-
-		currentState.board.forEach((piece, index) => {
-			if (piece !== GOAT) return;
-			moves.push(...getGoatMoves(index, currentState.board));
-		});
-		return moves;
-	}
-
-	currentState.board.forEach((piece, index) => {
-		if (piece !== TIGER) return;
-		moves.push(...getTigerMoves(index, currentState.board));
-	});
-	return moves;
+function generateAllMoves(s, side) {
+  const moves = [];
+  if (side === 'goat') {
+    if (s.goatsPlaced < 20) { s.board.forEach((p, i) => { if (p === EMPTY) moves.push({ from: null, to: i, capture: null }); }); return moves; }
+    s.board.forEach((p, i) => { if (p === GOAT) moves.push(...getGoatMoves(i, s.board)); });
+    return moves;
+  }
+  s.board.forEach((p, i) => { if (p === TIGER) moves.push(...getTigerMoves(i, s.board)); });
+  return moves;
 }
 
-function getGoatMoves(from, board) {
-	return adjacency[from]
-		.filter(to => board[to] === EMPTY)
-		.map(to => ({ from, to, capture: null }));
-}
+function getGoatMoves(from, board) { return adjacency[from].filter(to => board[to] === EMPTY).map(to => ({ from, to, capture: null })); }
 
 function getTigerMoves(from, board) {
-	const [row, col] = rc(from);
-	const moves = [];
-
-	adjacency[from].forEach(to => {
-		if (board[to] === EMPTY) {
-			moves.push({ from, to, capture: null });
-		}
-	});
-
-	DIRECTIONS.forEach(([dr, dc]) => {
-		const midRow = row + dr;
-		const midCol = col + dc;
-		const landRow = row + dr * 2;
-		const landCol = col + dc * 2;
-
-		if (!inBounds(midRow, midCol) || !inBounds(landRow, landCol)) return;
-
-		const mid = idx(midRow, midCol);
-		const land = idx(landRow, landCol);
-
-		if (!adjacency[from].includes(mid)) return;
-		if (!adjacency[mid].includes(land)) return;
-		if (board[mid] !== GOAT || board[land] !== EMPTY) return;
-
-		moves.push({ from, to: land, capture: mid });
-	});
-
-	return moves;
+  const [row, col] = rc(from);
+  const moves = [];
+  adjacency[from].forEach(to => { if (board[to] === EMPTY) moves.push({ from, to, capture: null }); });
+  DIRECTIONS.forEach(([dr, dc]) => {
+    const mr = row + dr, mc = col + dc, lr = row + dr * 2, lc = col + dc * 2;
+    if (!inBounds(mr, mc) || !inBounds(lr, lc)) return;
+    const mid = idx(mr, mc), land = idx(lr, lc);
+    if (!adjacency[from].includes(mid) || !adjacency[mid].includes(land)) return;
+    if (board[mid] === GOAT && board[land] === EMPTY) moves.push({ from, to: land, capture: mid });
+  });
+  return moves;
 }
 
-function applyMove(targetState, move, side) {
-	if (side === 'goat' && move.from === null) {
-		targetState.board[move.to] = GOAT;
-		targetState.goatsPlaced += 1;
-		return;
-	}
-
-	if (move.from !== null) {
-		targetState.board[move.from] = EMPTY;
-	}
-
-	targetState.board[move.to] = side === 'goat' ? GOAT : TIGER;
-
-	if (side === 'tiger' && move.capture !== null) {
-		targetState.board[move.capture] = EMPTY;
-		targetState.goatsCaptured += 1;
-	}
+function applyMove(s, move, side) {
+  if (side === 'goat' && move.from === null) { s.board[move.to] = GOAT; s.goatsPlaced++; return; }
+  if (move.from !== null) s.board[move.from] = EMPTY;
+  s.board[move.to] = side === 'goat' ? GOAT : TIGER;
+  if (side === 'tiger' && move.capture !== null) { s.board[move.capture] = EMPTY; s.goatsCaptured++; }
 }
 
-function checkWinner(currentState) {
-	if (currentState.goatsCaptured >= 5) return 'tiger';
-
-	const allTigerMoves = generateAllMoves(currentState, 'tiger');
-	if (allTigerMoves.length === 0) return 'goat';
-
-	return null;
+function checkWinner(s) {
+  if (s.goatsCaptured >= 5) return 'tiger';
+  if (generateAllMoves(s, 'tiger').length === 0) return 'goat';
+  return null;
 }
 
-function countTrappedTigers(board) {
-	let trapped = 0;
-	board.forEach((piece, index) => {
-		if (piece !== TIGER) return;
-		if (getTigerMoves(index, board).length === 0) trapped += 1;
-	});
-	return trapped;
-}
+function countTrappedTigers(board) { let t = 0; board.forEach((p, i) => { if (p === TIGER && getTigerMoves(i, board).length === 0) t++; }); return t; }
 
 function buildAdjacency() {
-	const map = Array.from({ length: NODES }, () => []);
-
-	for (let row = 0; row < SIZE; row += 1) {
-		for (let col = 0; col < SIZE; col += 1) {
-			DIRECTIONS.forEach(([dr, dc]) => {
-				const nr = row + dr;
-				const nc = col + dc;
-				if (!inBounds(nr, nc)) return;
-
-				const orthogonal = Math.abs(dr) + Math.abs(dc) === 1;
-				const diagonal = Math.abs(dr) === 1 && Math.abs(dc) === 1;
-				if (orthogonal || (diagonal && (row + col) % 2 === 0)) {
-					map[idx(row, col)].push(idx(nr, nc));
-				}
-			});
-		}
-	}
-
-	return map;
+  const map = Array.from({ length: NODES }, () => []);
+  for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++) {
+    DIRECTIONS.forEach(([dr, dc]) => {
+      const nr = r + dr, nc = c + dc;
+      if (!inBounds(nr, nc)) return;
+      const orth = Math.abs(dr) + Math.abs(dc) === 1;
+      const diag = Math.abs(dr) === 1 && Math.abs(dc) === 1;
+      if (orth || (diag && (r + c) % 2 === 0)) map[idx(r, c)].push(idx(nr, nc));
+    });
+  }
+  return map;
 }
 
-function buildEdges(map) {
-	const all = [];
-	map.forEach((neighbors, from) => {
-		neighbors.forEach(to => {
-			if (from < to) all.push([from, to]);
-		});
-	});
-	return all;
-}
+function buildEdges(map) { const all = []; map.forEach((n, f) => n.forEach(t => { if (f < t) all.push([f, t]); })); return all; }
 
 function render() {
-	const nodes = nodesContainer.querySelectorAll('.node');
-	nodes.forEach(node => {
-		const index = Number(node.dataset.index);
-		const piece = state.board[index];
-		node.className = 'node';
+  const nodes = nodesContainer.querySelectorAll('.node');
+  nodes.forEach(node => {
+    const i = Number(node.dataset.index);
+    const piece = state.board[i];
+    node.className = 'node';
+    if (piece === TIGER) { node.classList.add('tiger'); node.textContent = tigerEmoji; }
+    else if (piece === GOAT) { node.classList.add('goat'); node.textContent = goatEmoji; }
+    else { node.classList.add('empty'); node.textContent = '•'; }
+    if (selectedNode === i) node.classList.add('selected');
+    if (highlightedTargets.has(i)) node.classList.add('target');
+  });
 
-		if (piece === TIGER) {
-			node.classList.add('tiger');
-			node.textContent = '🐯';
-		} else if (piece === GOAT) {
-			node.classList.add('goat');
-			node.textContent = '🐐';
-		} else {
-			node.classList.add('empty');
-			node.textContent = '•';
-		}
-
-		if (selectedNode === index) {
-			node.classList.add('selected');
-		}
-
-		if (highlightedTargets.has(index)) {
-			node.classList.add('target');
-		}
-	});
-
-	const phase = state.goatsPlaced < 20 ? 'Placement' : 'Movement';
-	const baseStatus = `Turn: ${capitalize(state.turn)} (${phase} phase)`;
-
-	if (state.winner) {
-		statusText.textContent = `Winner: ${capitalize(state.winner)}.`;
-	} else if (isComputerTurn()) {
-		statusText.textContent = `${baseStatus} - Computer is thinking...`;
-	} else {
-		statusText.textContent = baseStatus;
-	}
-
-	goatsLeftText.textContent = `Goats left to place: ${Math.max(0, 20 - state.goatsPlaced)}`;
-	capturedText.textContent = `Goats captured: ${state.goatsCaptured} / 5`;
+  if (statusText) {
+    const phase = state.goatsPlaced < 20 ? 'Placement' : 'Movement';
+    if (state.winner) statusText.textContent = `Winner: ${state.winner === 'tiger' ? '🐅 Tiger' : '🐐 Goat'}!`;
+    else if (isComputerTurn()) statusText.textContent = `Turn: ${capitalize(state.turn)} (${phase}) — AI thinking...`;
+    else statusText.textContent = `Turn: ${capitalize(state.turn)} (${phase} phase)`;
+  }
+  if (goatsLeftText) goatsLeftText.textContent = `Goats left: ${Math.max(0, 20 - state.goatsPlaced)}`;
+  if (capturedText) capturedText.textContent = `Captured: ${state.goatsCaptured} / 5`;
 }
 
-function idx(row, col) {
-	return row * SIZE + col;
-}
-
-function rc(index) {
-	return [Math.floor(index / SIZE), index % SIZE];
-}
-
-function inBounds(row, col) {
-	return row >= 0 && row < SIZE && col >= 0 && col < SIZE;
-}
-
-function cloneState(source) {
-	return {
-		board: [...source.board],
-		turn: source.turn,
-		goatsPlaced: source.goatsPlaced,
-		goatsCaptured: source.goatsCaptured,
-		winner: source.winner,
-		settings: { ...source.settings }
-	};
-}
-
-function pickRandom(list) {
-	if (!list.length) return null;
-	return list[Math.floor(Math.random() * list.length)];
-}
-
-function capitalize(value) {
-	return value.charAt(0).toUpperCase() + value.slice(1);
-}
+function idx(r, c) { return r * SIZE + c; }
+function rc(i) { return [Math.floor(i / SIZE), i % SIZE]; }
+function inBounds(r, c) { return r >= 0 && r < SIZE && c >= 0 && c < SIZE; }
+function cloneState(s) { return { board: [...s.board], turn: s.turn, goatsPlaced: s.goatsPlaced, goatsCaptured: s.goatsCaptured, winner: s.winner, settings: { ...s.settings } }; }
+function pickRandom(list) { return list.length ? list[Math.floor(Math.random() * list.length)] : null; }
+function capitalize(v) { return v.charAt(0).toUpperCase() + v.slice(1); }

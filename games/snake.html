@@ -35,14 +35,40 @@
                 </div>
                 <button class="btn-icon btn-ghost" id="soundBtn" title="Toggle Sound">🔊</button>
                 <button class="btn-icon btn-ghost" id="fullscreenBtn" title="Fullscreen">⛶</button>
-                <button class="btn-icon btn-ghost" id="settingsGameBtn" title="Settings">⚙</button>
               </div>
             </div>
+
             <div class="player-bar">
-              <div class="player-info active" id="p1Info"><div class="player-avatar" style="background:#6366f1;">P1</div><div><div class="player-name" id="p1Name">Player 1</div><div class="text-xs text-muted" id="p1Pos">Pos: 0</div></div></div>
-              <div class="player-info" id="p2Info"><div class="player-avatar" style="background:#ef4444;">P2</div><div><div class="player-name" id="p2Name">Player 2</div><div class="text-xs text-muted" id="p2Pos">Pos: 0</div></div></div>
+              <div class="player-info active" id="p1Info">
+                <div class="player-avatar" style="background:#6366f1;">P1</div>
+                <div><div class="player-name" id="p1Name">Player 1</div><div class="text-xs text-muted" id="p1Pos">Pos: 0</div></div>
+              </div>
+              <div class="player-info" id="p2Info">
+                <div class="player-avatar" style="background:#ef4444;">P2</div>
+                <div><div class="player-name" id="p2Name">Player 2</div><div class="text-xs text-muted" id="p2Pos">Pos: 0</div></div>
+              </div>
             </div>
+
             <div class="game-board-container board-classic" id="boardContainer">
+              <!-- Fullscreen HUD -->
+              <div class="fullscreen-hud" id="fsHud">
+                <div class="fs-player">
+                  <div class="player-avatar" style="background:#6366f1;width:28px;height:28px;font-size:0.7rem">P1</div>
+                  <span class="fs-player-name" id="fsP1">Player 1</span>
+                </div>
+                <div style="text-align:center;">
+                  <div class="fs-turn fs-turn-active" id="fsTurn">Player 1's turn</div>
+                  <div style="display:flex;align-items:center;gap:8px;justify-content:center;margin-top:4px;">
+                    <span style="font-size:1.5rem" id="fsDice">🎲</span>
+                    <span style="font-size:1.2rem;font-weight:800" id="fsDiceVal">-</span>
+                  </div>
+                </div>
+                <div class="fs-player">
+                  <span class="fs-player-name" id="fsP2">Player 2</span>
+                  <div class="player-avatar" style="background:#ef4444;width:28px;height:28px;font-size:0.7rem">P2</div>
+                </div>
+              </div>
+
               <canvas id="gameCanvas" class="game-canvas" width="500" height="500"></canvas>
               <div class="win-overlay" id="winOverlay">
                 <h2 id="winText" class="text-gradient">🎉 Winner!</h2>
@@ -50,14 +76,30 @@
                 <button class="btn btn-primary btn-lg" id="playAgainBtn">Play Again</button>
               </div>
             </div>
+
             <div class="dice-container mt-md">
               <div class="dice" id="diceBtn">🎲</div>
               <span class="text-lg" style="font-weight:800;font-size:2rem;" id="diceValue">-</span>
             </div>
-            <div class="status-bar mt-md"><span class="status-dot"></span><span id="statusText">Roll the dice to start!</span></div>
+            <div class="status-bar mt-md">
+              <span class="status-dot"></span>
+              <span id="statusText">Roll the dice to start!</span>
+            </div>
           </div>
+
           <div class="game-sidebar">
-            <div class="card"><h4 class="mb-sm">🎨 Board Design</h4><select class="form-select w-full" id="boardTheme"><option value="classic">Classic</option><option value="wooden">Wooden</option><option value="neon">Neon</option><option value="ocean">Ocean</option><option value="royal">Royal</option></select></div>
+            <div class="card">
+              <h4 class="mb-sm">🎨 Board Design</h4>
+              <select class="form-select w-full" id="boardTheme">
+                <option value="classic">Classic</option>
+                <option value="wooden">Wooden</option>
+                <option value="neon">Neon</option>
+                <option value="ocean">Ocean</option>
+                <option value="royal">Royal</option>
+                <option value="midnight">Midnight</option>
+                <option value="emerald">Emerald</option>
+              </select>
+            </div>
             <div class="card hidden" id="onlinePanel">
               <h4 class="mb-md">🌐 Online Room</h4>
               <div class="online-panel">
@@ -69,9 +111,17 @@
             </div>
             <div class="card"><h4 class="mb-sm">🐍 Snakes</h4><ul style="list-style:none;font-size:0.8rem;color:var(--text-secondary);" id="snakeList"></ul></div>
             <div class="card"><h4 class="mb-sm">🪜 Ladders</h4><ul style="list-style:none;font-size:0.8rem;color:var(--text-secondary);" id="ladderList"></ul></div>
+
+            <!-- History -->
+            <div class="card">
+              <h4 class="mb-sm">📜 Match History</h4>
+              <div class="history-panel" id="historyPanel"><p class="text-muted text-xs">No games yet</p></div>
+              <button class="btn btn-ghost btn-block btn-sm mt-sm" id="clearHistBtn">🗑 Clear</button>
+            </div>
+
             <div class="card">
               <button class="btn btn-secondary btn-block mb-sm" id="resetBtn">🔄 New Game</button>
-              <a href="/games.html" class="btn btn-ghost btn-block">← Back to Games</a>
+              <a href="/" class="btn btn-ghost btn-block">← Back to Home</a>
             </div>
           </div>
         </div>

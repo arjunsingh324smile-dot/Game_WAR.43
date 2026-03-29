@@ -20,7 +20,6 @@
       <div class="container">
         <div class="game-page">
           <div class="game-main">
-            <!-- Game Header -->
             <div class="game-header">
               <h1>❌⭕ Tic Tac Toe</h1>
               <div class="game-controls">
@@ -37,7 +36,6 @@
                 </div>
                 <button class="btn-icon btn-ghost" id="soundBtn" title="Toggle Sound">🔊</button>
                 <button class="btn-icon btn-ghost" id="fullscreenBtn" title="Fullscreen">⛶</button>
-                <button class="btn-icon btn-ghost" id="settingsGameBtn" title="Settings">⚙</button>
               </div>
             </div>
 
@@ -55,6 +53,12 @@
 
             <!-- Game Board -->
             <div class="game-board-container board-classic" id="boardContainer">
+              <!-- Fullscreen HUD -->
+              <div class="fullscreen-hud" id="fsHud">
+                <div class="fs-player"><div class="player-avatar" style="background:var(--accent);width:30px;height:30px;font-size:0.75rem">X</div><span class="fs-player-name" id="fsP1">Player 1</span></div>
+                <div class="fs-turn"><span id="fsTurn">X's turn</span></div>
+                <div class="fs-player"><span class="fs-player-name" id="fsP2">Player 2</span><div class="player-avatar" style="background:var(--success);width:30px;height:30px;font-size:0.75rem">O</div></div>
+              </div>
               <div class="ttt-board" id="board"></div>
               <div class="win-overlay" id="winOverlay">
                 <h2 id="winText" class="text-gradient">🎉 Winner!</h2>
@@ -79,7 +83,6 @@
 
           <!-- Sidebar -->
           <div class="game-sidebar">
-            <!-- Board Theme -->
             <div class="card">
               <h4 class="mb-sm">🎨 Board Design</h4>
               <select class="form-select w-full" id="boardTheme">
@@ -88,6 +91,8 @@
                 <option value="neon">Neon</option>
                 <option value="ocean">Ocean</option>
                 <option value="royal">Royal</option>
+                <option value="midnight">Midnight</option>
+                <option value="emerald">Emerald</option>
               </select>
             </div>
 
@@ -95,34 +100,30 @@
             <div class="card hidden" id="onlinePanel">
               <h4 class="mb-md">🌐 Online Room</h4>
               <div class="online-panel">
-                <div class="form-group">
-                  <label class="form-label">Entry Fee</label>
-                  <input class="form-input" type="number" id="entryFee" min="0" value="0" />
-                </div>
+                <div class="form-group"><label class="form-label">Entry Fee</label><input class="form-input" type="number" id="entryFee" min="0" value="0" /></div>
                 <button class="btn btn-primary btn-block" id="createBtn">Create Room</button>
-                <div class="input-group">
-                  <input class="form-input" type="text" id="roomCode" placeholder="Room Code" style="text-transform:uppercase;" />
-                  <button class="btn btn-secondary" id="joinBtn">Join</button>
-                </div>
-                <div class="input-group">
-                  <input class="form-input" type="text" id="inviteToken" placeholder="Invite Token" />
-                  <button class="btn btn-secondary" id="joinInviteBtn">Join</button>
-                </div>
+                <div class="input-group"><input class="form-input" type="text" id="roomCode" placeholder="Room Code" style="text-transform:uppercase;" /><button class="btn btn-secondary" id="joinBtn">Join</button></div>
+                <div class="input-group"><input class="form-input" type="text" id="inviteToken" placeholder="Invite Token" /><button class="btn btn-secondary" id="joinInviteBtn">Join</button></div>
                 <div class="invite-box hidden" id="inviteBox" onclick="navigator.clipboard.writeText(this.textContent);Toast.success('Copied!')">-</div>
               </div>
             </div>
 
-            <!-- Game Actions -->
+            <!-- History -->
+            <div class="card">
+              <h4 class="mb-sm">📜 Match History</h4>
+              <div class="history-panel" id="historyPanel"><p class="text-muted text-xs">No games yet</p></div>
+              <button class="btn btn-ghost btn-block btn-sm mt-sm" onclick="clearHistory()">🗑 Clear</button>
+            </div>
+
             <div class="card">
               <button class="btn btn-secondary btn-block mb-sm" id="resetBtn">🔄 New Game</button>
-              <a href="/games.html" class="btn btn-ghost btn-block">← Back to Games</a>
+              <a href="/" class="btn btn-ghost btn-block">← Back to Home</a>
             </div>
           </div>
         </div>
       </div>
     </main>
   </div>
-
   <script src="/js/shared.js"></script>
   <script src="/socket.io/socket.io.js"></script>
   <script src="/games/js/tictactoe.js"></script>

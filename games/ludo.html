@@ -24,12 +24,13 @@
               <div class="game-controls">
                 <select class="form-select" id="gameMode" style="width:140px;">
                   <option value="demo">👤 Guest Demo</option>
-                  <option value="local">👥 Local 2P</option>
+                  <option value="local">👥 Local MP</option>
                   <option value="ai">🤖 vs AI</option>
                   <option value="online">🌐 Online</option>
                 </select>
-                <select class="form-select" id="playerCount" style="width:100px;">
+                <select class="form-select" id="playerCount" style="width:110px;">
                   <option value="2">2 Players</option>
+                  <option value="3">3 Players</option>
                   <option value="4">4 Players</option>
                 </select>
                 <div class="difficulty-group" id="difficultyGroup" style="display:none;">
@@ -39,11 +40,24 @@
                 </div>
                 <button class="btn-icon btn-ghost" id="soundBtn" title="Sound">🔊</button>
                 <button class="btn-icon btn-ghost" id="fullscreenBtn" title="Fullscreen">⛶</button>
-                <button class="btn-icon btn-ghost" id="settingsGameBtn" title="Settings">⚙</button>
               </div>
             </div>
+
             <div class="player-bar" id="playerBar"></div>
+
             <div class="game-board-container board-classic" id="boardContainer">
+              <!-- Fullscreen HUD -->
+              <div class="fullscreen-hud" id="fsHud">
+                <div class="fs-player" id="fsPlayers" style="display:flex;gap:12px"></div>
+                <div style="text-align:center;">
+                  <div class="fs-turn fs-turn-active" id="fsTurn">Red's turn</div>
+                  <div style="display:flex;align-items:center;gap:8px;justify-content:center;margin-top:4px;">
+                    <span style="font-size:1.5rem" id="fsDice">🎲</span>
+                    <span style="font-size:1.2rem;font-weight:800" id="fsDiceVal">-</span>
+                  </div>
+                </div>
+              </div>
+
               <canvas id="gameCanvas" class="game-canvas" width="520" height="520"></canvas>
               <div class="win-overlay" id="winOverlay">
                 <h2 id="winText" class="text-gradient">🎉 Winner!</h2>
@@ -51,14 +65,27 @@
                 <button class="btn btn-primary btn-lg" id="playAgainBtn">Play Again</button>
               </div>
             </div>
+
             <div class="dice-container mt-md">
               <div class="dice" id="diceBtn">🎲</div>
               <span style="font-weight:800;font-size:2rem;" id="diceValue">-</span>
             </div>
             <div class="status-bar mt-md"><span class="status-dot"></span><span id="statusText">Roll the dice to start!</span></div>
           </div>
+
           <div class="game-sidebar">
-            <div class="card"><h4 class="mb-sm">🎨 Board Design</h4><select class="form-select w-full" id="boardTheme"><option value="classic">Classic</option><option value="wooden">Wooden</option><option value="neon">Neon</option><option value="ocean">Ocean</option><option value="royal">Royal</option></select></div>
+            <div class="card">
+              <h4 class="mb-sm">🎨 Board Design</h4>
+              <select class="form-select w-full" id="boardTheme">
+                <option value="classic">Classic</option>
+                <option value="wooden">Wooden</option>
+                <option value="neon">Neon</option>
+                <option value="ocean">Ocean</option>
+                <option value="royal">Royal</option>
+                <option value="midnight">Midnight</option>
+                <option value="emerald">Emerald</option>
+              </select>
+            </div>
             <div class="card hidden" id="onlinePanel">
               <h4 class="mb-md">🌐 Online Room</h4>
               <div class="online-panel">
@@ -69,9 +96,17 @@
               </div>
             </div>
             <div class="card" id="piecesInfo"><h4 class="mb-sm">🏠 Token Status</h4><div id="tokenStatus"></div></div>
+
+            <!-- History -->
+            <div class="card">
+              <h4 class="mb-sm">📜 Match History</h4>
+              <div class="history-panel" id="historyPanel"><p class="text-muted text-xs">No games yet</p></div>
+              <button class="btn btn-ghost btn-block btn-sm mt-sm" id="clearHistBtn">🗑 Clear</button>
+            </div>
+
             <div class="card">
               <button class="btn btn-secondary btn-block mb-sm" id="resetBtn">🔄 New Game</button>
-              <a href="/games.html" class="btn btn-ghost btn-block">← Back to Games</a>
+              <a href="/" class="btn btn-ghost btn-block">← Back to Home</a>
             </div>
           </div>
         </div>

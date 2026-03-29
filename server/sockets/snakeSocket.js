@@ -1,114 +1,140 @@
 const Room = require('../models/Room');
 const Game = require('../models/Game');
-const { deductEntryFee } = require('../utils/coinManager');
+const Transaction = require('../models/Transaction');
+const { deductEntryFee, creditPrize, refundEntryFee } = require('../utils/coinManager');
 
 const roomStates = new Map();
 
-const createCode = () => Math.random().toString(36).slice(2, 8).toUpperCase();
-const createInviteToken = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+const buildInviteLink = (inviteToken) => {
+  const base = process.env.APP_BASE_URL || 'http://localhost:5000';
+  return `${base}/games/snake.html?invite=${inviteToken}`;
+};
 
-const getPublicState = (state) => ({
-  roomCode: state.roomCode,
-  inviteToken: state.inviteToken,
-  status: state.status,
-  entryFee: state.entryFee,
-  players: state.players,
-  turn: state.turn,
-  positions: state.positions
-});
+const settleWinner = async (roomDoc, winnerPlayer, prizePool) => {
+  const commission = Math.floor((prizePool * roomDoc.commissionPercent) / 100);
+  const winnerAmount = Math.max(0, prizePool - commission);
+  if (winnerAmount > 0) {
+    await creditPrize({ userId: winnerPlayer.userId, amount: winnerAmount, roomId: roomDoc._id });
+  }
+  if (commission > 0) {
+    await Transaction.create({
+      user: winnerPlayer.userId, type: 'commission', amount: commission,
+      room: roomDoc._id, status: 'completed', metadata: { deductedFromPool: true },
+    });
+  }
+  roomDoc.status = 'finished';
+  roomDoc.winnerUser = winnerPlayer.userId;
+  await roomDoc.save();
+  await Game.findOneAndUpdate({ room: roomDoc._id }, { status: 'completed', winnerUser: winnerPlayer.userId, isDraw: false });
+};
 
-const registerSnakeSocket = (io, socket) => {
+module.exports = (io, socket) => {
   socket.on('snake:createRoom', async (payload, callback) => {
     try {
-      if (socket.user.role !== 'user' && socket.user.role !== 'admin') {
-        return callback({ ok: false, message: 'Login required' });
-      }
+      if (!socket.user) return callback({ ok: false, message: 'Login required' });
 
       const entryFee = Math.max(0, Number(payload?.entryFee || 0));
-      const roomCode = createCode();
-      const inviteToken = createInviteToken();
+      const roomCode = Math.random().toString(36).slice(2, 8).toUpperCase();
+      const inviteToken = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 
       const roomDoc = await Room.create({
-        code: roomCode,
-        inviteToken,
-        gameType: 'snake',
-        mode: 'online',
-        entryFee,
-        players: [{ user: socket.user.id, socketId: socket.id, ready: true }]
+        code: roomCode, inviteToken, gameType: 'snake', mode: 'online', entryFee,
+        players: [{ user: socket.user.id, socketId: socket.id, ready: true }],
       });
 
-      const gameState = {
-        roomCode,
-        inviteToken,
-        status: 'waiting',
-        entryFee,
-        turn: 0,
-        positions: [0, 0],
+      const state = {
+        roomCode, inviteToken, inviteLink: buildInviteLink(inviteToken),
+        entryFee, prizePool: 0, status: 'waiting', customState: {}, hostId: socket.user.id,
         players: [{ userId: socket.user.id, username: socket.user.username, socketId: socket.id }]
       };
 
-      roomStates.set(roomCode, gameState);
+      roomStates.set(roomCode, state);
       socket.join(roomCode);
+      await Game.create({ room: roomDoc._id, type: 'snake', status: 'pending' });
 
-      await Game.create({ room: roomDoc._id, type: 'snake', state: gameState, status: 'pending' });
-
-      return callback({ ok: true, state: getPublicState(gameState) });
-    } catch (e) {
-      return callback({ ok: false, message: e.message });
-    }
+      callback({ ok: true, state });
+    } catch (err) { callback({ ok: false, message: err.message }); }
   });
 
   socket.on('snake:joinRoom', async (payload, callback) => {
     try {
-      if (socket.user.role !== 'user' && socket.user.role !== 'admin') {
-        return callback({ ok: false, message: 'Login required' });
-      }
-
+      if (!socket.user) return callback({ ok: false, message: 'Login required' });
       const roomCode = String(payload?.roomCode || '').toUpperCase();
-      const roomDoc = await Room.findOne({ code: roomCode }).populate('players.user', 'username');
+      const inviteToken = String(payload?.inviteToken || '');
+      const roomDoc = await Room.findOne(inviteToken ? { inviteToken } : { code: roomCode }).populate('players.user', 'username');
+
       if (!roomDoc) return callback({ ok: false, message: 'Room not found' });
 
-      let gameState = roomStates.get(roomCode);
-      if (!gameState) return callback({ ok: false, message: 'Game has expired from memory' });
+      let state = roomStates.get(roomDoc.code);
+      if (!state) return callback({ ok: false, message: 'Room state lost' });
 
-      const alreadyJoined = gameState.players.some(p => String(p.userId) === String(socket.user.id));
+      const alreadyJoined = state.players.some(p => String(p.userId) === String(socket.user.id));
       if (alreadyJoined) {
-        socket.join(roomCode);
-        return callback({ ok: true, state: getPublicState(gameState) });
+        socket.join(state.roomCode);
+        return callback({ ok: true, state });
       }
 
-      if (gameState.players.length >= 2) return callback({ ok: false, message: 'Room full' });
+      if (state.players.length >= 2) return callback({ ok: false, message: 'Room full' });
 
-      gameState.players.push({ userId: socket.user.id, username: socket.user.username, socketId: socket.id });
-      gameState.status = 'active';
+      state.players.push({ userId: socket.user.id, username: socket.user.username, socketId: socket.id });
+      state.status = 'active';
 
-      if (gameState.entryFee > 0) {
-        await deductEntryFee({ userId: gameState.players[0].userId, amount: gameState.entryFee, roomId: roomDoc._id });
-        await deductEntryFee({ userId: gameState.players[1].userId, amount: gameState.entryFee, roomId: roomDoc._id });
+      if (state.entryFee > 0) {
+        await deductEntryFee({ userId: state.players[0].userId, amount: state.entryFee, roomId: roomDoc._id });
+        await deductEntryFee({ userId: state.players[1].userId, amount: state.entryFee, roomId: roomDoc._id });
       }
 
+      state.prizePool = state.entryFee * 2;
       roomDoc.status = 'active';
-      roomDoc.prizePool = gameState.entryFee * 2;
+      roomDoc.prizePool = state.prizePool;
       roomDoc.players.push({ user: socket.user.id, socketId: socket.id, ready: true });
       await roomDoc.save();
 
-      socket.join(roomCode);
-      io.to(roomCode).emit('snake:state', getPublicState(gameState));
+      await Game.findOneAndUpdate({ room: roomDoc._id }, { status: 'active' });
 
-      return callback({ ok: true, state: getPublicState(gameState) });
-    } catch (e) {
-      return callback({ ok: false, message: e.message });
-    }
+      socket.join(state.roomCode);
+      io.to(state.roomCode).emit('snake:state', state);
+      callback({ ok: true, state });
+    } catch (err) { callback({ ok: false, message: err.message }); }
   });
 
-  socket.on('snake:roll', (payload) => {
-    const roomCode = payload?.roomCode;
-    const gameState = roomStates.get(roomCode);
-    if (!gameState || gameState.status !== 'active') return;
+  socket.on('snake:move', async (payload, callback) => {
+    try {
+      const { roomCode, syncState } = payload;
+      const state = roomStates.get(roomCode);
+      if (!state || state.status !== 'active') return callback({ ok: false, message: 'Invalid room' });
 
-    // Minimal implementation: sync the dice roll
-    io.to(roomCode).emit('snake:diceRolled', { dice: payload.dice, playerIdx: payload.playerIdx });
+      state.customState = syncState; // Save current board layout JSON
+      socket.broadcast.to(roomCode).emit('snake:state', state);
+      callback({ ok: true });
+    } catch (err) { callback({ ok: false, message: err.message }); }
+  });
+
+  socket.on('snake:gameOver', async (payload, callback) => {
+    try {
+      const { roomCode, winnerUserId, isDraw } = payload;
+      const state = roomStates.get(roomCode);
+      if (!state || state.status !== 'active') return callback({ ok: false, message: 'Invalid room' });
+
+      state.status = 'finished';
+      const roomDoc = await Room.findOne({ code: state.roomCode });
+
+      if (isDraw) {
+        if (state.entryFee > 0) {
+           await refundEntryFee({ userId: state.players[0].userId, amount: state.entryFee, roomId: roomDoc._id });
+           await refundEntryFee({ userId: state.players[1].userId, amount: state.entryFee, roomId: roomDoc._id });
+        }
+        roomDoc.status = 'finished'; await roomDoc.save();
+        await Game.findOneAndUpdate({ room: roomDoc._id }, { status: 'completed', isDraw: true });
+      } else {
+        const winnerPlayer = state.players.find(p => String(p.userId) === String(winnerUserId));
+        if (winnerPlayer) {
+          await settleWinner(roomDoc, winnerPlayer, state.prizePool);
+        }
+      }
+
+      io.to(state.roomCode).emit('snake:state', state);
+      callback({ ok: true });
+    } catch (err) { callback({ ok: false, message: err.message }); }
   });
 };
-
-module.exports = registerSnakeSocket;
