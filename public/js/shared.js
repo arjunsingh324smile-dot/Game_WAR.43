@@ -439,7 +439,20 @@ const NavBuilder = {
 
       // Auth buttons
       if (isLoggedIn) {
-        actionsHTML += `<button class="btn btn-sm btn-ghost" id="logoutBtn">${user?.username || 'User'} ↗</button>`;
+        let avatar = role === 'admin' ? '👑' : '👤';
+        let badge = role === 'admin' ? '<span style="font-size: 0.7em; background: rgba(255, 215, 0, 0.2); color: gold; padding: 2px 6px; border-radius: 10px; margin-left: 5px;">Admin</span>' : '';
+        actionsHTML += `
+          <div class="user-profile-nav" style="display: flex; align-items: center; gap: 8px; margin-right: 15px;">
+            <div class="avatar" style="font-size: 1.5rem; background: rgba(255,255,255,0.1); border-radius: 50%; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 10px rgba(0,0,0,0.2);">
+              ${avatar}
+            </div>
+            <div class="user-info" style="display: flex; flex-direction: column; justify-content: center; line-height: 1.2;">
+              <span style="font-weight: 600; font-size: 0.95rem;">${user?.username || 'User'}</span>
+              <span style="font-size: 0.8rem; color: var(--text-muted);">${user?.email || ''} ${badge}</span>
+            </div>
+          </div>
+          <button class="btn btn-sm btn-ghost" id="logoutBtn" style="color: #ff4757;">Logout ↗</button>
+        `;
       } else {
         actionsHTML += `<a href="/login.html" class="btn btn-sm btn-primary">Login</a>`;
       }

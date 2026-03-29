@@ -37,12 +37,12 @@
           <form id="loginForm">
             <div class="form-group">
               <label class="form-label" for="loginEmail">Email Address</label>
-              <input class="form-input" type="email" id="loginEmail" name="email" placeholder="you@example.com" required autocomplete="email" />
+              <input class="form-input" type="email" id="loginEmail" name="email" value="admin@test.com" placeholder="you@example.com" required autocomplete="email" />
             </div>
             <div class="form-group">
               <label class="form-label" for="loginPassword">Password</label>
               <div style="position:relative">
-                <input class="form-input" type="password" id="loginPassword" name="password" placeholder="Enter your password" required autocomplete="current-password" />
+                <input class="form-input" type="password" id="loginPassword" name="password" value="admin123" placeholder="Enter your password" required autocomplete="current-password" />
                 <button type="button" id="togglePwd" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);border:none;background:none;color:var(--text-muted);cursor:pointer;font-size:1rem;">👁</button>
               </div>
             </div>
@@ -61,10 +61,13 @@
 
   <script src="/js/shared.js"></script>
   <script>
-    function fillCreds(email, pwd) {
+    function fillCreds(email, pwd, autoLogin = false) {
       document.getElementById('loginEmail').value = email;
       document.getElementById('loginPassword').value = pwd;
       SoundManager.play('click');
+      if (autoLogin) {
+        document.getElementById('loginForm').requestSubmit();
+      }
     }
 
     document.getElementById('togglePwd').addEventListener('click', function() {
@@ -115,12 +118,7 @@
       }
     });
 
-    // Redirect if already logged in
-    if (AuthHelper.isLoggedIn()) {
-      const role = AuthHelper.getRole();
-      if (role === 'admin') window.location.href = '/admin/dashboard.html';
-      else if (role === 'user') window.location.href = '/user/dashboard.html';
-    }
+    // Keep login page accessible even when already logged in so test users can switch accounts.
   </script>
 </body>
 </html>

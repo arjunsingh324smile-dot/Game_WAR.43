@@ -4,6 +4,25 @@ const User = require('../models/User');
 const Wallet = require('../models/Wallet');
 const { isValidEmail, isStrongPassword } = require('../utils/validator');
 
+const FRONTEND_ONLY_MODE = String(process.env.FRONTEND_ONLY_MODE || 'false').toLowerCase() === 'true';
+
+const TEST_USERS = {
+  'admin@test.com': {
+    id: 'mock-admin-id',
+    username: 'admin_test',
+    email: 'admin@test.com',
+    role: 'admin',
+    password: 'admin123',
+  },
+  'user@test.com': {
+    id: 'mock-user-id',
+    username: 'user_test',
+    email: 'user@test.com',
+    role: 'user',
+    password: 'user123',
+  },
+};
+
 const signToken = (user) => {
   return jwt.sign(
     { id: user._id, role: user.role, username: user.username },
@@ -57,6 +76,27 @@ const login = async (req, res, next) => {
 
     if (!email || !password) {
       return res.status(400).json({ message: 'email and password are required' });
+    }
+
+    if (FRONTEND_ONLY_MODE) {
+      const testUser = TEST_USERS[email];
+      if (!testUser || testUser.password !== password) {
+        return res.status(401).json({ message: 'Invalid credentials' });
+      }
+
+      const mockUser = {
+        _id: testUser.id,
+        username: testUser.username,
+        email: testUser.email,
+        role: testUser.role,
+      };
+
+      const token = signToken(mockUser);
+      return res.json({
+        message: 'Logged in successfully (frontend-only mode)',
+        token,
+        user: { id: mockUser._id, username: mockUser.username, email: mockUser.email, role: mockUser.role },
+      });
     }
 
     const user = await User.findOne({ email });

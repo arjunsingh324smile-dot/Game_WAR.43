@@ -14,27 +14,40 @@ const seedUsers = async () => {
     await mongoose.connect(mongoUri);
     console.log('MongoDB Connected for Seeding...');
 
-    const salt = await bcrypt.genSalt(10);
-    const passwordHash = await bcrypt.hash('pass123', salt);
+    const saltAdmin = await bcrypt.genSalt(10);
+    const passwordHashAdmin = await bcrypt.hash('admin123', saltAdmin);
+
+    const saltUser = await bcrypt.genSalt(10);
+    const passwordHashUser = await bcrypt.hash('user123', saltUser);
 
     // Seed Admins
-    const admins = [];
+    const admins = [{
+      username: `admin_test`,
+      email: `admin@test.com`,
+      passwordHash: passwordHashAdmin,
+      role: 'admin',
+    }];
     for (let i = 1; i <= 3; i++) {
       admins.push({
         username: `admin${i}`,
         email: `admin${i}@gamehub.com`,
-        passwordHash,
+        passwordHash: await bcrypt.hash('pass123', saltAdmin),
         role: 'admin',
       });
     }
 
     // Seed Users
-    const users = [];
+    const users = [{
+      username: `user_test`,
+      email: `user@test.com`,
+      passwordHash: passwordHashUser,
+      role: 'user',
+    }];
     for (let i = 1; i <= 10; i++) {
       users.push({
         username: `user${i}`,
         email: `user${i}@gamehub.com`,
-        passwordHash,
+        passwordHash: await bcrypt.hash('pass123', saltUser),
         role: 'user',
       });
     }
@@ -61,7 +74,7 @@ const seedUsers = async () => {
       }
     }
 
-    console.log('\nSeeding Complete! You can log in with pass123');
+    console.log('\nSeeding Complete! You can log in with your updated test credentials.');
     process.exit(0);
   } catch (error) {
     console.error('Seeding Error:', error);
