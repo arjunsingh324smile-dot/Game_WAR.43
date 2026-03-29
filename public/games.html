@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en" data-mode="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Browse all games available on Game Hub — Tic Tac Toe, Snake & Ladder, Ludo" />
+  <title>Games | Game Hub</title>
+  <link rel="stylesheet" href="/css/main.css" />
+  <link rel="stylesheet" href="/css/theme.css" />
+</head>
+<body>
+  <div class="page-wrapper">
+    <header class="topbar">
+      <a href="/" class="topbar-brand"><div class="brand-icon">GH</div><div><h1 class="text-gradient">Game Hub</h1><small>by UPENDRA LABS</small></div></a>
+      <nav class="topbar-nav"></nav>
+      <div class="topbar-actions"></div>
+    </header>
+
+    <main class="main-content">
+      <div class="container">
+        <div class="section-header">
+          <h1>🎮 All Games</h1>
+          <p class="text-muted">Choose a game and start playing — no login required for demos!</p>
+        </div>
+
+        <div class="card-grid" style="margin-top:24px;">
+          <!-- Tic Tac Toe -->
+          <div class="card game-card slide-up">
+            <div class="game-card-image" style="background: linear-gradient(135deg, #6366f1, #a855f7);">
+              <span style="font-size:4rem;">❌⭕</span>
+            </div>
+            <div class="game-card-badges">
+              <span class="badge badge-primary">2 Players</span>
+              <span class="badge badge-success">AI: 3 Levels</span>
+              <span class="badge badge-info">Online</span>
+              <span class="badge badge-neutral">5 Board Designs</span>
+            </div>
+            <h3 class="card-title">Tic Tac Toe</h3>
+            <p class="card-desc">The ultimate strategy game! Place your marks in a 3x3 grid and get three in a row to win. Features minimax AI that's unbeatable on Hard mode.</p>
+            <div class="mt-md">
+              <h4 class="text-sm mb-sm">Game Modes:</h4>
+              <ul style="list-style:none;display:flex;flex-wrap:wrap;gap:6px;">
+                <li class="badge badge-neutral">👤 Guest Demo</li>
+                <li class="badge badge-neutral">👥 Local 2P</li>
+                <li class="badge badge-neutral">🤖 vs AI</li>
+                <li class="badge badge-neutral">🌐 Online</li>
+              </ul>
+            </div>
+            <div class="game-card-meta">
+              <span class="text-sm text-muted">⏱ ~3 min per game</span>
+              <a href="/games/tictactoe.html" class="btn btn-sm btn-primary">Play Now →</a>
+            </div>
+          </div>
+
+          <!-- Snake & Ladder -->
+          <div class="card game-card slide-up" style="animation-delay:0.1s">
+            <div class="game-card-image" style="background: linear-gradient(135deg, #10b981, #3b82f6);">
+              <span style="font-size:4rem;">🐍🪜</span>
+            </div>
+            <div class="game-card-badges">
+              <span class="badge badge-primary">2 Players</span>
+              <span class="badge badge-success">AI: 3 Levels</span>
+              <span class="badge badge-info">Online</span>
+              <span class="badge badge-neutral">5 Board Designs</span>
+            </div>
+            <h3 class="card-title">Snake & Ladder</h3>
+            <p class="card-desc">Roll the dice and race across the 10×10 board! Climb ladders to speed ahead, but beware of snakes that send you tumbling down.</p>
+            <div class="mt-md">
+              <h4 class="text-sm mb-sm">Game Modes:</h4>
+              <ul style="list-style:none;display:flex;flex-wrap:wrap;gap:6px;">
+                <li class="badge badge-neutral">👤 Guest Demo</li>
+                <li class="badge badge-neutral">👥 Local 2P</li>
+                <li class="badge badge-neutral">🤖 vs AI</li>
+                <li class="badge badge-neutral">🌐 Online</li>
+              </ul>
+            </div>
+            <div class="game-card-meta">
+              <span class="text-sm text-muted">⏱ ~10 min per game</span>
+              <a href="/games/snake.html" class="btn btn-sm btn-primary">Play Now →</a>
+            </div>
+          </div>
+
+          <!-- Ludo -->
+          <div class="card game-card slide-up" style="animation-delay:0.2s">
+            <div class="game-card-image" style="background: linear-gradient(135deg, #f59e0b, #ef4444);">
+              <span style="font-size:4rem;">🎲🏠</span>
+            </div>
+            <div class="game-card-badges">
+              <span class="badge badge-warning">2-4 Players</span>
+              <span class="badge badge-success">AI: 3 Levels</span>
+              <span class="badge badge-info">Online</span>
+              <span class="badge badge-neutral">5 Board Designs</span>
+            </div>
+            <h3 class="card-title">Ludo</h3>
+            <p class="card-desc">The classic board game for up to 4 players! Roll a 6 to bring tokens onto the board, race them home, and knock out your opponents.</p>
+            <div class="mt-md">
+              <h4 class="text-sm mb-sm">Game Modes:</h4>
+              <ul style="list-style:none;display:flex;flex-wrap:wrap;gap:6px;">
+                <li class="badge badge-neutral">👤 Guest Demo</li>
+                <li class="badge badge-neutral">👥 Local 2-4P</li>
+                <li class="badge badge-neutral">🤖 vs AI (2P)</li>
+                <li class="badge badge-neutral">🌐 Online</li>
+              </ul>
+            </div>
+            <div class="game-card-meta">
+              <span class="text-sm text-muted">⏱ ~20 min per game</span>
+              <a href="/games/ludo.html" class="btn btn-sm btn-primary">Play Now →</a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Coin System Info -->
+        <section class="section">
+          <div class="card" style="background: var(--gradient-hero); border:none;">
+            <div class="text-center" style="padding:30px;">
+              <h2 style="color:white;margin-bottom:12px;">🪙 Coin System</h2>
+              <p style="color:rgba(255,255,255,0.8);max-width:600px;margin:0 auto 20px;font-size:0.95rem;">
+                Register to get 100 free coins! Create rooms with entry fees, invite friends, and the winner takes the prize pool. 1 coin = 1 NPR.
+              </p>
+              <a href="/register.html" class="btn btn-lg" style="background:white;color:#1e293b;">Get 100 Free Coins →</a>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script src="/js/shared.js"></script>
+</body>
+</html>

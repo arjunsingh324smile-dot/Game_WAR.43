@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en" data-mode="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Join Room | Game Hub</title>
+  <link rel="stylesheet" href="/css/main.css" />
+  <link rel="stylesheet" href="/css/theme.css" />
+</head>
+<body>
+  <div class="page-wrapper">
+    <header class="topbar">
+      <a href="/" class="topbar-brand"><div class="brand-icon">GH</div><div><h1 class="text-gradient">Game Hub</h1><small>by UPENDRA LABS</small></div></a>
+      <nav class="topbar-nav"></nav>
+      <div class="topbar-actions"></div>
+    </header>
+
+    <main class="main-content">
+      <div class="container-sm">
+        <div class="section-header mb-lg">
+          <h1>🔗 Join Game Room</h1>
+          <p class="text-muted">Enter a room code or invite token to join a game</p>
+        </div>
+
+        <div class="form-card slide-up mb-lg">
+          <h3 class="mb-md">Join by Room Code</h3>
+          <div style="display:flex;gap:10px;">
+            <input class="form-input" type="text" id="joinCode" placeholder="Enter room code (e.g. ABC123)" style="text-transform:uppercase;flex:1;" />
+            <button class="btn btn-primary" id="joinCodeBtn">Join</button>
+          </div>
+        </div>
+
+        <div class="form-card slide-up mb-lg" style="animation-delay:0.1s">
+          <h3 class="mb-md">Join by Invite Link/Token</h3>
+          <div style="display:flex;gap:10px;">
+            <input class="form-input" type="text" id="joinInvite" placeholder="Paste invite token or link" style="flex:1;" />
+            <button class="btn btn-primary" id="joinInviteBtn">Join</button>
+          </div>
+        </div>
+
+        <!-- Open Rooms -->
+        <div class="section-header mb-md" style="animation-delay:0.2s">
+          <h3>🌐 Open Rooms</h3>
+          <p class="text-sm text-muted">Public rooms waiting for players</p>
+        </div>
+        <div id="openRoomsList">
+          <div class="card text-center text-muted" style="padding:30px;">
+            <div class="spinner" style="margin:0 auto 12px;"></div>
+            Loading rooms...
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="/js/shared.js"></script>
+  <script>
+    if (!AuthHelper.requireAuth(['user', 'admin'])) {}
+
+    const gameUrls = { tictactoe: '/games/tictactoe.html', snake: '/games/snake.html', ludo: '/games/ludo.html' };
+    const gameIcons = { tictactoe: '❌⭕', snake: '🐍🪜', ludo: '🎲🏠' };
+
+    document.getElementById('joinCodeBtn').addEventListener('click', async () => {
+      const code = document.getElementById('joinCode').value.trim().toUpperCase();
+      if (!code) { Toast.error('Enter a room code'); return; }
+      try {
+        const resp = await AuthHelper.apiCall('/api/rooms/join', { method: 'POST', body: JSON.stringify({ code }) });
+        const data = await resp.json();
+        if (resp.ok) {
+          Toast.success('Joined room!');
+          window.location.href = `${gameUrls[data.room.gameType]}?room=${data.room.code}`;
+        } else { Toast.error(data.message || 'Failed to join'); }
+      } catch(e) { Toast.error('Network error'); }
+    });
+
+    document.getElementById('joinInviteBtn').addEventListener('click', async () => {
+      let token = document.getElementById('joinInvite').value.trim();
+      // Extract token from URL if pasted
+      if (token.includes('invite=')) { token = new URL(token).searchParams.get('invite'); }
+      if (!token) { Toast.error('Enter invite token'); return; }
+      try {
+        const resp = await AuthHelper.apiCall('/api/rooms/join', { method: 'POST', body: JSON.stringify({ inviteToken: token }) });
+        const data = await resp.json();
+        if (resp.ok) {
+          Toast.success('Joined room!');
+          window.location.href = `${gameUrls[data.room.gameType]}?room=${data.room.code}`;
+        } else { Toast.error(data.message || 'Failed to join'); }
+      } catch(e) { Toast.error('Network error'); }
+    });
+
+    // Load open rooms
+    (async function loadRooms() {
+      try {
+        const resp = await AuthHelper.apiCall('/api/rooms/open');
+        if (resp && resp.ok) {
+          const data = await resp.json();
+          const container = document.getElementById('openRoomsList');
+          if (data.rooms && data.rooms.length > 0) {
+            container.innerHTML = data.rooms.map(r => `
+              <div class="card" style="display:flex;align-items:center;gap:16px;margin-bottom:12px;">
+                <div style="font-size:2rem;">${gameIcons[r.gameType] || '🎮'}</div>
+                <div style="flex:1;">
+                  <h4>${r.gameType} <span class="badge badge-neutral">${r.code}</span></h4>
+                  <p class="text-sm text-muted">${r.players?.length || 0}/${r.maxPlayers} players • Entry: ${r.entryFee} coins</p>
+                </div>
+                <button class="btn btn-sm btn-primary" onclick="joinRoom('${r.code}','${r.gameType}')">Join</button>
+              </div>
+            `).join('');
+          } else {
+            container.innerHTML = '<div class="card text-center text-muted" style="padding:30px;">No open rooms right now. Create one!</div>';
+          }
+        }
+      } catch(e) {
+        document.getElementById('openRoomsList').innerHTML = '<div class="card text-center text-muted" style="padding:30px;">Could not load rooms</div>';
+      }
+    })();
+
+    async function joinRoom(code, gameType) {
+      try {
+        const resp = await AuthHelper.apiCall('/api/rooms/join', { method: 'POST', body: JSON.stringify({ code }) });
+        const data = await resp.json();
+        if (resp.ok) {
+          Toast.success('Joined room!');
+          window.location.href = `${gameUrls[gameType]}?room=${data.room.code}`;
+        } else { Toast.error(data.message || 'Failed'); }
+      } catch(e) { Toast.error('Network error'); }
+    }
+  </script>
+</body>
+</html>

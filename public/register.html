@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en" data-mode="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Create your Game Hub account and get 100 free coins!" />
+  <title>Register | Game Hub</title>
+  <link rel="stylesheet" href="/css/main.css" />
+  <link rel="stylesheet" href="/css/theme.css" />
+</head>
+<body>
+  <div class="page-wrapper">
+    <header class="topbar">
+      <a href="/" class="topbar-brand"><div class="brand-icon">GH</div><div><h1 class="text-gradient">Game Hub</h1><small>by UPENDRA LABS</small></div></a>
+      <nav class="topbar-nav"></nav>
+      <div class="topbar-actions"></div>
+    </header>
+
+    <main class="main-content">
+      <div class="container-sm" style="padding-top:40px;">
+        <div class="card text-center mb-md" style="background:var(--success-soft);border-color:var(--success);">
+          <p style="font-size:1.1rem;font-weight:600;color:var(--success);">🎉 Get 100 Free Coins on Signup!</p>
+        </div>
+
+        <div class="form-card slide-up">
+          <h2 class="text-center mb-lg">📝 Create Your Account</h2>
+          <form id="registerForm">
+            <div class="form-group">
+              <label class="form-label" for="regUsername">Username</label>
+              <input class="form-input" type="text" id="regUsername" name="username" placeholder="Choose a username" required minlength="3" autocomplete="username" />
+              <p class="form-hint">Min 3 characters, must be unique</p>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="regEmail">Email Address</label>
+              <input class="form-input" type="email" id="regEmail" name="email" placeholder="you@example.com" required autocomplete="email" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="regPassword">Password</label>
+              <div style="position:relative">
+                <input class="form-input" type="password" id="regPassword" name="password" placeholder="At least 6 characters" required minlength="6" autocomplete="new-password" />
+                <button type="button" id="togglePwd" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);border:none;background:none;color:var(--text-muted);cursor:pointer;font-size:1rem;">👁</button>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="regConfirm">Confirm Password</label>
+              <input class="form-input" type="password" id="regConfirm" name="confirmPassword" placeholder="Repeat your password" required autocomplete="new-password" />
+            </div>
+            <button type="submit" class="btn btn-primary btn-block btn-lg mt-md" id="regBtn">Create Account & Get 100 Coins</button>
+          </form>
+          <p class="text-center text-sm mt-md text-muted">
+            Already have an account? <a href="/login.html">Login here</a>
+          </p>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="/js/shared.js"></script>
+  <script>
+    document.getElementById('togglePwd').addEventListener('click', function() {
+      const input = document.getElementById('regPassword');
+      input.type = input.type === 'password' ? 'text' : 'password';
+      this.textContent = input.type === 'password' ? '👁' : '🙈';
+    });
+
+    document.getElementById('registerForm').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      const btn = document.getElementById('regBtn');
+      const password = document.getElementById('regPassword').value;
+      const confirm = document.getElementById('regConfirm').value;
+
+      if (password !== confirm) {
+        Toast.error('Passwords do not match');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Creating account...';
+
+      try {
+        const resp = await fetch('/api/auth/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            username: document.getElementById('regUsername').value.trim(),
+            email: document.getElementById('regEmail').value.trim(),
+            password
+          })
+        });
+        const data = await resp.json();
+
+        if (!resp.ok) {
+          Toast.error(data.message || 'Registration failed');
+          btn.disabled = false;
+          btn.textContent = 'Create Account & Get 100 Coins';
+          return;
+        }
+
+        AuthHelper.saveAuth(data.token, data.user);
+        Toast.success('Welcome to Game Hub! You got 100 free coins! 🎉');
+        SoundManager.play('coin');
+        showConfetti(60);
+
+        setTimeout(() => {
+          window.location.href = '/user/dashboard.html';
+        }, 1500);
+      } catch (err) {
+        Toast.error('Network error. Is the server running?');
+        btn.disabled = false;
+        btn.textContent = 'Create Account & Get 100 Coins';
+      }
+    });
+
+    if (AuthHelper.isLoggedIn()) {
+      window.location.href = '/user/dashboard.html';
+    }
+  </script>
+</body>
+</html>

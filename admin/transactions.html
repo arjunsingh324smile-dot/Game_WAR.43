@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en" data-mode="dark">
+<head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" /><title>Transactions | Admin | Game Hub</title><link rel="stylesheet" href="/css/main.css" /><link rel="stylesheet" href="/css/theme.css" /></head>
+<body>
+<div class="page-wrapper">
+  <header class="topbar"><a href="/" class="topbar-brand"><div class="brand-icon">GH</div><div><h1 class="text-gradient">Game Hub</h1><small>by UPENDRA LABS</small></div></a><nav class="topbar-nav"></nav><div class="topbar-actions"></div></header>
+  <main class="main-content"><div class="container">
+    <div class="flex justify-between items-center mb-lg"><h1>💰 Transactions</h1><a href="/admin/dashboard.html" class="btn btn-ghost btn-sm">← Back</a></div>
+    <div class="flex gap-sm mb-md">
+      <button class="btn btn-sm btn-secondary active" onclick="filterTx('all',this)">All</button>
+      <button class="btn btn-sm btn-ghost" onclick="filterTx('deposit',this)">Deposits</button>
+      <button class="btn btn-sm btn-ghost" onclick="filterTx('withdrawal',this)">Withdrawals</button>
+      <button class="btn btn-sm btn-ghost" onclick="filterTx('entry_fee',this)">Entry Fees</button>
+      <button class="btn btn-sm btn-ghost" onclick="filterTx('prize',this)">Prizes</button>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>User</th><th>Type</th><th>Amount</th><th>Status</th><th>Date</th><th>Actions</th></tr></thead>
+        <tbody id="txBody"><tr><td colspan="6" class="text-center" style="padding:30px;"><div class="spinner" style="margin:0 auto;"></div></td></tr></tbody>
+      </table>
+    </div>
+  </div></main>
+</div>
+<script src="/js/shared.js"></script>
+<script>
+if (!AuthHelper.requireAuth(['admin'])) {}
+
+let allTx = [];
+const typeColors = { deposit:'badge-success', withdrawal:'badge-warning', entry_fee:'badge-danger', prize:'badge-primary', commission:'badge-info', refund:'badge-neutral' };
+const statusColors = { pending:'badge-warning', completed:'badge-success', rejected:'badge-danger' };
+
+async function loadTx() {
+  try {
+    const resp = await AuthHelper.apiCall('/api/admin/transactions');
+    if (resp?.ok) { const d = await resp.json(); allTx = d.transactions || []; renderTx(allTx); }
+  } catch(e) { Toast.error('Failed to load'); }
+}
+
+function renderTx(txs) {
+  document.getElementById('txBody').innerHTML = txs.length ? txs.map(tx => `
+    <tr>
+      <td>${tx.user?.username || 'Unknown'}</td>
+      <td><span class="badge ${typeColors[tx.type]||'badge-neutral'}">${tx.type}</span></td>
+      <td style="font-weight:600;">${tx.amount}</td>
+      <td><span class="badge ${statusColors[tx.status]||'badge-neutral'}">${tx.status}</span></td>
+      <td class="text-sm text-muted">${new Date(tx.createdAt).toLocaleString()}</td>
+      <td>${tx.type==='withdrawal' && tx.status==='pending' ? `
+        <button class="btn btn-sm btn-success" onclick="approveW('${tx._id}',true)">✓</button>
+        <button class="btn btn-sm btn-danger" onclick="approveW('${tx._id}',false)">✕</button>
+      ` : '-'}</td>
+    </tr>
+  `).join('') : '<tr><td colspan="6" class="text-center text-muted" style="padding:20px;">No transactions</td></tr>';
+}
+
+function filterTx(type, btn) {
+  document.querySelectorAll('.flex.gap-sm .btn').forEach(b => { b.className = 'btn btn-sm btn-ghost'; });
+  btn.className = 'btn btn-sm btn-secondary active';
+  renderTx(type === 'all' ? allTx : allTx.filter(t => t.type === type));
+}
+
+async function approveW(id, approve) {
+  try {
+    const resp = await AuthHelper.apiCall(`/api/admin/withdrawals/${id}`, { method: 'PATCH', body: JSON.stringify({ approve }) });
+    if (resp?.ok) { Toast.success(approve ? 'Approved' : 'Rejected'); loadTx(); }
+    else { const d = await resp.json(); Toast.error(d.message || 'Failed'); }
+  } catch(e) { Toast.error('Error'); }
+}
+
+loadTx();
+</script>
+</body></html>

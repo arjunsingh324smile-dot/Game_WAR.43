@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en" data-mode="dark">
+<head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" /><title>Game Config | Admin | Game Hub</title><link rel="stylesheet" href="/css/main.css" /><link rel="stylesheet" href="/css/theme.css" /></head>
+<body>
+<div class="page-wrapper">
+  <header class="topbar"><a href="/" class="topbar-brand"><div class="brand-icon">GH</div><div><h1 class="text-gradient">Game Hub</h1><small>by UPENDRA LABS</small></div></a><nav class="topbar-nav"></nav><div class="topbar-actions"></div></header>
+  <main class="main-content"><div class="container-md">
+    <div class="flex justify-between items-center mb-lg"><h1>⚙ Game Configuration</h1><a href="/admin/dashboard.html" class="btn btn-ghost btn-sm">← Back</a></div>
+    <div id="configList"><div class="card text-center" style="padding:30px;"><div class="spinner" style="margin:0 auto;"></div></div></div>
+  </div></main>
+</div>
+<script src="/js/shared.js"></script>
+<script>
+if (!AuthHelper.requireAuth(['admin'])) {}
+const icons = { tictactoe:'❌⭕', snake:'🐍🪜', ludo:'🎲🏠' };
+
+async function loadConfigs() {
+  try {
+    const resp = await AuthHelper.apiCall('/api/admin/game-configs');
+    if (resp?.ok) {
+      const { configs } = await resp.json();
+      document.getElementById('configList').innerHTML = configs.map(c => `
+        <div class="form-card mb-md">
+          <h3>${icons[c.gameType]||''} ${c.gameType.charAt(0).toUpperCase()+c.gameType.slice(1)}</h3>
+          <form onsubmit="saveConfig(event,'${c.gameType}',this)" style="margin-top:16px;">
+            <div class="form-row">
+              <div class="form-group"><label class="form-label">Enabled</label>
+                <label class="toggle"><input type="checkbox" name="enabled" ${c.enabled?'checked':''}/><span class="toggle-slider"></span></label></div>
+              <div class="form-group"><label class="form-label">AI Enabled</label>
+                <label class="toggle"><input type="checkbox" name="aiEnabled" ${c.aiEnabled?'checked':''}/><span class="toggle-slider"></span></label></div>
+            </div>
+            <div class="form-row">
+              <div class="form-group"><label class="form-label">Min Entry Fee</label><input class="form-input" type="number" name="minEntryFee" value="${c.minEntryFee}" min="0"/></div>
+              <div class="form-group"><label class="form-label">Max Entry Fee</label><input class="form-input" type="number" name="maxEntryFee" value="${c.maxEntryFee}" min="0"/></div>
+            </div>
+            <div class="form-row">
+              <div class="form-group"><label class="form-label">Commission %</label><input class="form-input" type="number" name="defaultCommissionPercent" value="${c.defaultCommissionPercent}" min="0" max="100"/></div>
+              <div class="form-group"><label class="form-label">Local Mode</label>
+                <label class="toggle"><input type="checkbox" name="localModeEnabled" ${c.localModeEnabled?'checked':''}/><span class="toggle-slider"></span></label></div>
+            </div>
+            <div class="form-group"><label class="form-label">Online Mode</label>
+              <label class="toggle"><input type="checkbox" name="onlineModeEnabled" ${c.onlineModeEnabled?'checked':''}/><span class="toggle-slider"></span></label></div>
+            <button type="submit" class="btn btn-primary btn-sm mt-md">Save Changes</button>
+          </form>
+        </div>
+      `).join('');
+    }
+  } catch(e) { Toast.error('Failed'); }
+}
+
+async function saveConfig(e, gameType, form) {
+  e.preventDefault();
+  const fd = new FormData(form);
+  const body = {
+    enabled: fd.get('enabled') === 'on',
+    aiEnabled: fd.get('aiEnabled') === 'on',
+    localModeEnabled: fd.get('localModeEnabled') === 'on',
+    onlineModeEnabled: fd.get('onlineModeEnabled') === 'on',
+    minEntryFee: parseInt(fd.get('minEntryFee')||0),
+    maxEntryFee: parseInt(fd.get('maxEntryFee')||1000),
+    defaultCommissionPercent: parseInt(fd.get('defaultCommissionPercent')||10)
+  };
+  try {
+    const resp = await AuthHelper.apiCall(`/api/admin/game-configs/${gameType}`, { method: 'PATCH', body: JSON.stringify(body) });
+    if (resp?.ok) Toast.success(`${gameType} config saved`);
+    else Toast.error('Failed');
+  } catch(e) { Toast.error('Error'); }
+}
+
+loadConfigs();
+</script>
+</body></html>

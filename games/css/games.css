@@ -1,0 +1,45 @@
+/* =========================================================
+   GAME HUB — Game Page Styles
+   by UPENDRA LABS
+   ========================================================= */
+
+/* All game-specific overrides and board theme enhancements */
+
+/* Board Themes - Canvas Container BG */
+.board-classic .game-canvas { background: rgba(15,23,42,0.6); }
+.board-wooden .game-canvas { background: #3e2723; }
+.board-neon .game-canvas { background: #0d0221; box-shadow: 0 0 30px rgba(0,255,170,0.15); }
+.board-ocean .game-canvas { background: #0c2d48; }
+.board-royal .game-canvas { background: #1a0533; box-shadow: 0 0 20px rgba(218,165,32,0.1); }
+
+/* Responsive canvas */
+.game-canvas {
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+}
+
+/* Game page responsive */
+@media (max-width: 900px) {
+  .game-page {
+    grid-template-columns: 1fr !important;
+  }
+  .game-sidebar {
+    order: 2;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .game-sidebar .card { margin: 0; }
+}
+
+@media (max-width: 500px) {
+  .game-sidebar {
+    grid-template-columns: 1fr;
+  }
+  .game-controls {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+}

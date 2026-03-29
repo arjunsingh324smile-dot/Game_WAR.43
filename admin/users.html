@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en" data-mode="dark">
+<head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" /><title>Users | Admin | Game Hub</title><link rel="stylesheet" href="/css/main.css" /><link rel="stylesheet" href="/css/theme.css" /></head>
+<body>
+<div class="page-wrapper">
+  <header class="topbar"><a href="/" class="topbar-brand"><div class="brand-icon">GH</div><div><h1 class="text-gradient">Game Hub</h1><small>by UPENDRA LABS</small></div></a><nav class="topbar-nav"></nav><div class="topbar-actions"></div></header>
+  <main class="main-content"><div class="container">
+    <div class="flex justify-between items-center mb-lg"><h1>👥 User Management</h1><a href="/admin/dashboard.html" class="btn btn-ghost btn-sm">← Back</a></div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Username</th><th>Email</th><th>Role</th><th>Balance</th><th>Status</th><th>Joined</th><th>Actions</th></tr></thead>
+        <tbody id="usersBody"><tr><td colspan="7" class="text-center" style="padding:30px;"><div class="spinner" style="margin:0 auto;"></div></td></tr></tbody>
+      </table>
+    </div>
+  </div></main>
+</div>
+<script src="/js/shared.js"></script>
+<script>
+if (!AuthHelper.requireAuth(['admin'])) {}
+
+async function loadUsers() {
+  try {
+    const [uResp, wResp] = await Promise.all([AuthHelper.apiCall('/api/admin/users'), AuthHelper.apiCall('/api/admin/economy')]);
+    if (!uResp?.ok) return;
+    const { users } = await uResp.json();
+    // Get wallets
+    const wallets = {};
+    try {
+      // We'll show balance from user list perspective
+    } catch(e) {}
+
+    document.getElementById('usersBody').innerHTML = users.map(u => `
+      <tr>
+        <td><strong>${u.username}</strong></td>
+        <td class="text-sm text-muted">${u.email}</td>
+        <td><span class="badge ${u.role==='admin'?'badge-danger':u.role==='user'?'badge-primary':'badge-neutral'}">${u.role}</span></td>
+        <td>-</td>
+        <td><span class="badge ${u.isBlocked?'badge-danger':'badge-success'}">${u.isBlocked?'Blocked':'Active'}</span></td>
+        <td class="text-sm text-muted">${new Date(u.createdAt).toLocaleDateString()}</td>
+        <td>
+          <button class="btn btn-sm ${u.isBlocked?'btn-success':'btn-danger'}" onclick="toggleBlock('${u._id}',${u.isBlocked})">
+            ${u.isBlocked?'Unblock':'Block'}
+          </button>
+        </td>
+      </tr>
+    `).join('');
+  } catch(e) { Toast.error('Failed to load users'); }
+}
+
+async function toggleBlock(id, isBlocked) {
+  try {
+    const action = isBlocked ? 'unblock' : 'block';
+    const resp = await AuthHelper.apiCall(`/api/admin/users/${id}/${action}`, { method: 'POST' });
+    if (resp?.ok) { Toast.success(`User ${action}ed`); loadUsers(); }
+    else { const d = await resp.json(); Toast.error(d.message || 'Failed'); }
+  } catch(e) { Toast.error('Error'); }
+}
+
+loadUsers();
+</script>
+</body></html>

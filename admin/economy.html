@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en" data-mode="dark">
+<head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" /><title>Coin Economy | Admin | Game Hub</title><link rel="stylesheet" href="/css/main.css" /><link rel="stylesheet" href="/css/theme.css" /></head>
+<body>
+<div class="page-wrapper">
+  <header class="topbar"><a href="/" class="topbar-brand"><div class="brand-icon">GH</div><div><h1 class="text-gradient">Game Hub</h1><small>by UPENDRA LABS</small></div></a><nav class="topbar-nav"></nav><div class="topbar-actions"></div></header>
+  <main class="main-content"><div class="container-md">
+    <div class="flex justify-between items-center mb-lg"><h1>📊 Coin Economy</h1><a href="/admin/dashboard.html" class="btn btn-ghost btn-sm">← Back</a></div>
+    <div class="card-grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:24px;">
+      <div class="card kpi-card"><div class="kpi-value" style="color:var(--warning);" id="totalBal">-</div><div class="kpi-label">Total Balance</div></div>
+      <div class="card kpi-card"><div class="kpi-value" style="color:var(--danger);" id="totalLocked">-</div><div class="kpi-label">Locked Balance</div></div>
+      <div class="card kpi-card"><div class="kpi-value" style="color:var(--accent);" id="walletCount">-</div><div class="kpi-label">Total Wallets</div></div>
+    </div>
+    <div class="card mb-lg">
+      <h3 class="mb-md">Transaction Summary</h3>
+      <div id="txSummary" class="card-grid" style="grid-template-columns:repeat(3,1fr);"></div>
+    </div>
+    <div class="form-card">
+      <h3 class="mb-md">⚙ Default Commission</h3>
+      <form id="commissionForm" class="flex gap-md items-center">
+        <input class="form-input" type="number" id="commissionInput" min="0" max="100" style="width:120px;" />
+        <span class="text-sm text-muted">%</span>
+        <button type="submit" class="btn btn-primary btn-sm">Update</button>
+      </form>
+    </div>
+  </div></main>
+</div>
+<script src="/js/shared.js"></script>
+<script>
+if (!AuthHelper.requireAuth(['admin'])) {}
+
+(async function() {
+  try {
+    const resp = await AuthHelper.apiCall('/api/admin/economy');
+    if (resp?.ok) {
+      const d = await resp.json();
+      const w = d.walletSummary || {};
+      document.getElementById('totalBal').textContent = w.totalBalance || 0;
+      document.getElementById('totalLocked').textContent = w.totalLockedBalance || 0;
+      document.getElementById('walletCount').textContent = w.walletCount || 0;
+      document.getElementById('commissionInput').value = d.defaultCommissionPercent || 10;
+
+      const summary = d.transactionSummary || [];
+      document.getElementById('txSummary').innerHTML = summary.map(s => `
+        <div class="card text-center" style="padding:16px;">
+          <div style="font-size:1.3rem;font-weight:800;">${s.totalAmount}</div>
+          <div class="text-xs text-muted">${s._id} (${s.count})</div>
+        </div>
+      `).join('') || '<div class="text-muted">No data</div>';
+    }
+  } catch(e) { Toast.error('Failed'); }
+})();
+
+document.getElementById('commissionForm').addEventListener('submit', async function(e) {
+  e.preventDefault();
+  try {
+    const resp = await AuthHelper.apiCall('/api/admin/economy', {
+      method: 'PATCH',
+      body: JSON.stringify({ defaultCommissionPercent: parseInt(document.getElementById('commissionInput').value) })
+    });
+    if (resp?.ok) Toast.success('Commission updated');
+    else Toast.error('Failed to update');
+  } catch(e) { Toast.error('Error'); }
+});
+</script>
+</body></html>

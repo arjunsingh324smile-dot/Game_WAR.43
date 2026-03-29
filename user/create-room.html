@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en" data-mode="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Create Room | Game Hub</title>
+  <link rel="stylesheet" href="/css/main.css" />
+  <link rel="stylesheet" href="/css/theme.css" />
+</head>
+<body>
+  <div class="page-wrapper">
+    <header class="topbar">
+      <a href="/" class="topbar-brand"><div class="brand-icon">GH</div><div><h1 class="text-gradient">Game Hub</h1><small>by UPENDRA LABS</small></div></a>
+      <nav class="topbar-nav"></nav>
+      <div class="topbar-actions"></div>
+    </header>
+
+    <main class="main-content">
+      <div class="container-sm">
+        <div class="section-header mb-lg">
+          <h1>🏠 Create Game Room</h1>
+          <p class="text-muted">Set up a room and invite friends to play</p>
+        </div>
+
+        <div class="form-card slide-up">
+          <form id="createRoomForm">
+            <div class="form-group">
+              <label class="form-label">Select Game</label>
+              <div class="card-grid" style="grid-template-columns:repeat(3,1fr);gap:12px;">
+                <label class="card text-center" style="cursor:pointer;padding:16px;" id="gameCard-tictactoe">
+                  <input type="radio" name="gameType" value="tictactoe" checked style="display:none" />
+                  <div style="font-size:2rem;">❌⭕</div>
+                  <div class="text-sm" style="margin-top:6px;">Tic Tac Toe</div>
+                </label>
+                <label class="card text-center" style="cursor:pointer;padding:16px;" id="gameCard-snake">
+                  <input type="radio" name="gameType" value="snake" style="display:none" />
+                  <div style="font-size:2rem;">🐍🪜</div>
+                  <div class="text-sm" style="margin-top:6px;">Snake & Ladder</div>
+                </label>
+                <label class="card text-center" style="cursor:pointer;padding:16px;" id="gameCard-ludo">
+                  <input type="radio" name="gameType" value="ludo" style="display:none" />
+                  <div style="font-size:2rem;">🎲🏠</div>
+                  <div class="text-sm" style="margin-top:6px;">Ludo</div>
+                </label>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Entry Fee (Coins)</label>
+              <input class="form-input" type="number" name="entryFee" id="entryFee" min="0" value="0" placeholder="0 for free room" />
+              <p class="form-hint">Set to 0 for a free room. Each player pays this amount to join.</p>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Commission (%)</label>
+              <input class="form-input" type="number" name="commissionPercent" min="0" max="100" value="10" />
+              <p class="form-hint">Platform commission deducted from prize pool (default 10%)</p>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block btn-lg mt-md" id="createBtn">🏠 Create Room</button>
+          </form>
+
+          <!-- Created Room Info -->
+          <div id="roomCreated" class="hidden mt-lg" style="text-align:center;">
+            <div class="card" style="background:var(--success-soft);border-color:var(--success);">
+              <h3 style="color:var(--success);">✅ Room Created!</h3>
+              <div style="margin:16px 0;">
+                <p class="text-sm text-muted mb-sm">Room Code:</p>
+                <div style="font-size:2rem;font-weight:900;font-family:var(--font-mono);color:var(--accent);" id="createdRoomCode">-</div>
+              </div>
+              <div class="mb-md">
+                <p class="text-sm text-muted mb-sm">Invite Link (click to copy):</p>
+                <div class="invite-box" id="inviteLink" onclick="copyInvite()">-</div>
+              </div>
+              <a class="btn btn-primary" id="goToGameBtn" href="#">Go to Game →</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="/js/shared.js"></script>
+  <script>
+    if (!AuthHelper.requireAuth(['user', 'admin'])) {}
+
+    // Visual game selection
+    document.querySelectorAll('input[name="gameType"]').forEach(radio => {
+      radio.addEventListener('change', () => {
+        document.querySelectorAll('[id^="gameCard-"]').forEach(c => c.style.borderColor = 'var(--border)');
+        document.getElementById('gameCard-' + radio.value).style.borderColor = 'var(--accent)';
+      });
+    });
+    document.getElementById('gameCard-tictactoe').style.borderColor = 'var(--accent)';
+
+    function copyInvite() {
+      const text = document.getElementById('inviteLink').textContent;
+      navigator.clipboard.writeText(text).then(() => Toast.success('Invite link copied!'));
+    }
+
+    document.getElementById('createRoomForm').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      const btn = document.getElementById('createBtn');
+      btn.disabled = true;
+      btn.textContent = 'Creating...';
+
+      const fd = new FormData(this);
+      const gameType = fd.get('gameType');
+
+      try {
+        const resp = await AuthHelper.apiCall('/api/rooms/create', {
+          method: 'POST',
+          body: JSON.stringify({
+            gameType,
+            entryFee: parseInt(fd.get('entryFee') || 0),
+            commissionPercent: parseInt(fd.get('commissionPercent') || 10)
+          })
+        });
+        const data = await resp.json();
+
+        if (resp.ok) {
+          SoundManager.play('coin');
+          document.getElementById('roomCreated').classList.remove('hidden');
+          document.getElementById('createdRoomCode').textContent = data.room.code;
+          document.getElementById('inviteLink').textContent = data.inviteLink;
+
+          const gameUrls = { tictactoe: '/games/tictactoe.html', snake: '/games/snake.html', ludo: '/games/ludo.html' };
+          document.getElementById('goToGameBtn').href = `${gameUrls[gameType]}?room=${data.room.code}`;
+        } else {
+          Toast.error(data.message || 'Failed to create room');
+        }
+      } catch(err) { Toast.error('Network error'); }
+
+      btn.disabled = false;
+      btn.textContent = '🏠 Create Room';
+    });
+  </script>
+</body>
+</html>

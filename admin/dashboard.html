@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en" data-mode="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Dashboard | Game Hub</title>
+  <link rel="stylesheet" href="/css/main.css" />
+  <link rel="stylesheet" href="/css/theme.css" />
+  <link rel="stylesheet" href="/admin/css/admin.css" />
+</head>
+<body>
+  <div class="page-wrapper">
+    <header class="topbar">
+      <a href="/" class="topbar-brand"><div class="brand-icon">GH</div><div><h1 class="text-gradient">Game Hub</h1><small>by UPENDRA LABS</small></div></a>
+      <nav class="topbar-nav"></nav>
+      <div class="topbar-actions"></div>
+    </header>
+
+    <main class="main-content">
+      <div class="container">
+        <h1 class="mb-lg">⚙ Admin Dashboard</h1>
+
+        <!-- KPI Cards -->
+        <div class="card-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:28px;">
+          <div class="card kpi-card"><div class="kpi-value" style="color:var(--accent);" id="kpiUsers">-</div><div class="kpi-label">Total Users</div></div>
+          <div class="card kpi-card"><div class="kpi-value" style="color:var(--success);" id="kpiRooms">-</div><div class="kpi-label">Active Rooms</div></div>
+          <div class="card kpi-card"><div class="kpi-value" style="color:var(--warning);" id="kpiCoins">-</div><div class="kpi-label">Total Coins</div></div>
+          <div class="card kpi-card"><div class="kpi-value" style="color:var(--danger);" id="kpiPending">-</div><div class="kpi-label">Pending Withdrawals</div></div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:24px;">
+          <!-- Generate Coins -->
+          <div class="form-card">
+            <h3 class="mb-md">🪙 Generate Coins (Admin Power)</h3>
+            <form id="generateCoinsForm">
+              <div class="form-group">
+                <label class="form-label">Select User</label>
+                <select class="form-select" id="coinUserId" required>
+                  <option value="">Loading users...</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Amount</label>
+                <input class="form-input" type="number" id="coinAmount" min="1" required placeholder="Enter coin amount" />
+              </div>
+              <button type="submit" class="btn btn-success btn-block">Generate Coins</button>
+            </form>
+          </div>
+
+          <!-- Quick Links -->
+          <div class="card">
+            <h3 class="mb-md">📋 Quick Actions</h3>
+            <div style="display:grid;gap:10px;">
+              <a href="/admin/users.html" class="btn btn-secondary btn-block">👥 Manage Users</a>
+              <a href="/admin/transactions.html" class="btn btn-secondary btn-block">💰 Review Transactions</a>
+              <a href="/admin/games.html" class="btn btn-secondary btn-block">🎮 Monitor Games</a>
+              <a href="/admin/economy.html" class="btn btn-secondary btn-block">📊 Coin Economy</a>
+              <a href="/admin/config.html" class="btn btn-secondary btn-block">⚙ Game Config</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="/js/shared.js"></script>
+  <script>
+    if (!AuthHelper.requireAuth(['admin'])) {}
+
+    // Load KPIs
+    (async function() {
+      try {
+        const [usersR, roomsR, econR, txR] = await Promise.all([
+          AuthHelper.apiCall('/api/admin/users'),
+          AuthHelper.apiCall('/api/admin/active-games'),
+          AuthHelper.apiCall('/api/admin/economy'),
+          AuthHelper.apiCall('/api/admin/transactions')
+        ]);
+
+        if (usersR?.ok) {
+          const d = await usersR.json();
+          document.getElementById('kpiUsers').textContent = d.users?.length || 0;
+          const sel = document.getElementById('coinUserId');
+          sel.innerHTML = '<option value="">Select user</option>' +
+            (d.users || []).map(u => `<option value="${u._id}">${u.username} (${u.email})</option>`).join('');
+        }
+        if (roomsR?.ok) {
+          const d = await roomsR.json();
+          document.getElementById('kpiRooms').textContent = d.rooms?.length || 0;
+        }
+        if (econR?.ok) {
+          const d = await econR.json();
+          document.getElementById('kpiCoins').textContent = d.walletSummary?.totalBalance || 0;
+        }
+        if (txR?.ok) {
+          const d = await txR.json();
+          const pending = (d.transactions || []).filter(t => t.type === 'withdrawal' && t.status === 'pending');
+          document.getElementById('kpiPending').textContent = pending.length;
+        }
+      } catch(e) {}
+    })();
+
+    // Generate coins
+    document.getElementById('generateCoinsForm').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      const userId = document.getElementById('coinUserId').value;
+      const amount = parseInt(document.getElementById('coinAmount').value);
+      if (!userId || !amount) { Toast.error('Select user and enter amount'); return; }
+
+      try {
+        const resp = await AuthHelper.apiCall(`/api/admin/users/${userId}/add-coins`, {
+          method: 'POST',
+          body: JSON.stringify({ amount })
+        });
+        const data = await resp.json();
+        if (resp.ok) {
+          Toast.success(`${amount} coins generated!`);
+          SoundManager.play('coin');
+        } else {
+          Toast.error(data.message || 'Failed');
+        }
+      } catch(e) { Toast.error('Network error'); }
+    });
+  </script>
+</body>
+</html>

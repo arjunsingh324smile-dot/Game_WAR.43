@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en" data-mode="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wallet | Game Hub</title>
+  <link rel="stylesheet" href="/css/main.css" />
+  <link rel="stylesheet" href="/css/theme.css" />
+</head>
+<body>
+  <div class="page-wrapper">
+    <header class="topbar">
+      <a href="/" class="topbar-brand"><div class="brand-icon">GH</div><div><h1 class="text-gradient">Game Hub</h1><small>by UPENDRA LABS</small></div></a>
+      <nav class="topbar-nav"></nav>
+      <div class="topbar-actions"></div>
+    </header>
+
+    <main class="main-content">
+      <div class="container-md">
+        <div class="section-header mb-lg">
+          <h1>💰 Wallet</h1>
+          <p class="text-muted">Manage your coins — deposit, withdraw, and track transactions</p>
+        </div>
+
+        <!-- Balance Card -->
+        <div class="card wallet-balance-card mb-lg fade-in">
+          <div class="wallet-balance-label">Your Balance</div>
+          <div class="wallet-balance-value" id="walletBalance">0</div>
+          <div class="wallet-balance-label">🪙 Coins (1 Coin = 1 NPR)</div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:24px;">
+          <!-- Deposit -->
+          <div class="form-card">
+            <h3 class="mb-md">➕ Deposit Coins</h3>
+            <form id="depositForm">
+              <div class="form-group">
+                <label class="form-label">Payment Provider</label>
+                <select class="form-select" name="provider" id="depositProvider">
+                  <option value="mock">💳 Mock (Instant — for testing)</option>
+                  <option value="esewa">📱 eSewa</option>
+                  <option value="khalti">📱 Khalti</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Amount (NPR)</label>
+                <input class="form-input" type="number" name="amount" id="depositAmount" min="1" placeholder="Enter amount" required />
+              </div>
+              <div style="display:flex;gap:8px;">
+                <button type="button" class="btn btn-sm btn-ghost" onclick="document.getElementById('depositAmount').value=50">50</button>
+                <button type="button" class="btn btn-sm btn-ghost" onclick="document.getElementById('depositAmount').value=100">100</button>
+                <button type="button" class="btn btn-sm btn-ghost" onclick="document.getElementById('depositAmount').value=500">500</button>
+                <button type="button" class="btn btn-sm btn-ghost" onclick="document.getElementById('depositAmount').value=1000">1000</button>
+              </div>
+              <button type="submit" class="btn btn-primary btn-block mt-md">Deposit Coins</button>
+            </form>
+          </div>
+
+          <!-- Withdraw -->
+          <div class="form-card">
+            <h3 class="mb-md">💸 Withdraw Coins</h3>
+            <form id="withdrawForm">
+              <div class="form-group">
+                <label class="form-label">Amount (Coins → NPR)</label>
+                <input class="form-input" type="number" name="amount" id="withdrawAmount" min="1" placeholder="Coins to withdraw" required />
+                <p class="form-hint">Coins will be converted to NPR (1:1). Admin approval required.</p>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Conversion Preview</label>
+                <div class="card" style="background:var(--bg-glass);padding:12px;">
+                  <span class="text-sm" id="withdrawPreview">Enter amount to see NPR value</span>
+                </div>
+              </div>
+              <button type="submit" class="btn btn-warning btn-block">Request Withdrawal</button>
+            </form>
+          </div>
+        </div>
+
+        <!-- eSewa/Khalti Verify -->
+        <div class="form-card mb-lg hidden" id="verifySection">
+          <h3 class="mb-md">✅ Verify Payment</h3>
+          <form id="verifyForm">
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">Reference ID</label>
+                <input class="form-input" type="text" name="reference" placeholder="GH-..." required />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Provider</label>
+                <select class="form-select" name="provider">
+                  <option value="esewa">eSewa</option>
+                  <option value="khalti">Khalti</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Amount</label>
+              <input class="form-input" type="number" name="amount" min="1" required />
+            </div>
+            <button type="submit" class="btn btn-success btn-block">Verify Payment</button>
+          </form>
+        </div>
+
+        <!-- Transaction History -->
+        <div class="section-header mb-md">
+          <h3>📜 Transaction History</h3>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Type</th>
+                <th>Amount</th>
+                <th>Status</th>
+                <th>Date</th>
+              </tr>
+            </thead>
+            <tbody id="txBody">
+              <tr><td colspan="4" class="text-center text-muted" style="padding:20px;"><div class="spinner" style="margin:0 auto;"></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="/js/shared.js"></script>
+  <script>
+    if (!AuthHelper.requireAuth(['user', 'admin'])) { /* redirects */ }
+
+    const typeColors = {
+      deposit: 'badge-success', withdrawal: 'badge-warning', entry_fee: 'badge-danger',
+      prize: 'badge-primary', commission: 'badge-info', refund: 'badge-neutral'
+    };
+    const statusColors = { pending: 'badge-warning', completed: 'badge-success', rejected: 'badge-danger' };
+
+    // Withdraw preview
+    document.getElementById('withdrawAmount').addEventListener('input', function() {
+      const amt = parseInt(this.value) || 0;
+      document.getElementById('withdrawPreview').textContent = amt > 0 ? `${amt} Coins → NPR ${amt}` : 'Enter amount to see NPR value';
+    });
+
+    // Show verify section for non-mock providers
+    document.getElementById('depositProvider').addEventListener('change', function() {
+      document.getElementById('verifySection').classList.toggle('hidden', this.value === 'mock');
+    });
+
+    // Load wallet
+    async function loadWallet() {
+      try {
+        const resp = await AuthHelper.apiCall('/api/wallet');
+        if (resp && resp.ok) {
+          const data = await resp.json();
+          document.getElementById('walletBalance').textContent = data.wallet?.balance || 0;
+          const tbody = document.getElementById('txBody');
+          if (data.transactions && data.transactions.length > 0) {
+            tbody.innerHTML = data.transactions.map(tx => `
+              <tr>
+                <td><span class="badge ${typeColors[tx.type] || 'badge-neutral'}">${tx.type}</span></td>
+                <td style="font-weight:600;">${tx.type === 'entry_fee' || tx.type === 'withdrawal' ? '-' : '+'}${tx.amount}</td>
+                <td><span class="badge ${statusColors[tx.status] || 'badge-neutral'}">${tx.status}</span></td>
+                <td class="text-sm text-muted">${new Date(tx.createdAt).toLocaleString()}</td>
+              </tr>
+            `).join('');
+          } else {
+            tbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted" style="padding:20px;">No transactions yet</td></tr>';
+          }
+        }
+      } catch(e) {
+        document.getElementById('txBody').innerHTML = '<tr><td colspan="4" class="text-center text-muted" style="padding:20px;">Could not load wallet data</td></tr>';
+      }
+    }
+
+    loadWallet();
+
+    // Deposit
+    document.getElementById('depositForm').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      const provider = document.getElementById('depositProvider').value;
+      const amount = parseInt(document.getElementById('depositAmount').value);
+      if (!amount || amount <= 0) { Toast.error('Enter a valid amount'); return; }
+
+      if (provider === 'mock') {
+        try {
+          const resp = await AuthHelper.apiCall('/api/wallet/deposit', {
+            method: 'POST',
+            body: JSON.stringify({ amount })
+          });
+          const data = await resp.json();
+          if (resp.ok) {
+            Toast.success(`${amount} coins deposited!`);
+            SoundManager.play('coin');
+            loadWallet();
+            NavBuilder.updateCoinBalance();
+          } else {
+            Toast.error(data.message || 'Deposit failed');
+          }
+        } catch(err) { Toast.error('Network error'); }
+      } else {
+        try {
+          const resp = await AuthHelper.apiCall('/api/payments/create', {
+            method: 'POST',
+            body: JSON.stringify({ amount, provider })
+          });
+          const data = await resp.json();
+          if (resp.ok && data.paymentUrl) {
+            Toast.info(`Redirecting to ${provider}...`);
+            setTimeout(() => window.open(data.paymentUrl, '_blank'), 1000);
+          } else if (resp.ok && data.reference) {
+            Toast.success(`Payment reference: ${data.reference}. Verify below.`);
+            document.getElementById('verifySection').classList.remove('hidden');
+          } else {
+            Toast.error(data.message || 'Payment creation failed');
+          }
+        } catch(err) { Toast.error('Network error'); }
+      }
+    });
+
+    // Withdraw
+    document.getElementById('withdrawForm').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      const amount = parseInt(document.getElementById('withdrawAmount').value);
+      if (!amount || amount <= 0) { Toast.error('Enter valid amount'); return; }
+
+      try {
+        const resp = await AuthHelper.apiCall('/api/wallet/withdraw', {
+          method: 'POST',
+          body: JSON.stringify({ amount })
+        });
+        const data = await resp.json();
+        if (resp.ok) {
+          Toast.success('Withdrawal request submitted! Admin will review.');
+          loadWallet();
+          NavBuilder.updateCoinBalance();
+        } else {
+          Toast.error(data.message || 'Withdrawal failed');
+        }
+      } catch(err) { Toast.error('Network error'); }
+    });
+
+    // Verify payment
+    document.getElementById('verifyForm').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      const fd = new FormData(this);
+      try {
+        const resp = await AuthHelper.apiCall('/api/payments/verify', {
+          method: 'POST',
+          body: JSON.stringify(Object.fromEntries(fd))
+        });
+        const data = await resp.json();
+        if (resp.ok) {
+          Toast.success('Payment verified! Coins added.');
+          SoundManager.play('coin');
+          loadWallet();
+          NavBuilder.updateCoinBalance();
+        } else {
+          Toast.error(data.message || 'Verification failed');
+        }
+      } catch(err) { Toast.error('Network error'); }
+    });
+  </script>
+</body>
+</html>
