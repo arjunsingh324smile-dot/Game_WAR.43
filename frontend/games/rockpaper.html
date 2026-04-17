@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en" data-mode="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rock Paper Scissors | Game Hub</title>
+  <link rel="stylesheet" href="/css/main.css" />
+  <link rel="stylesheet" href="/css/theme.css" />
+  <link rel="stylesheet" href="/games/css/games.css" />
+  <link rel="stylesheet" href="/games/css/rockpaper.css" />
+</head>
+<body>
+  <div class="page-wrapper">
+    <header class="topbar">
+      <a href="/" class="topbar-brand"><div class="brand-icon">GH</div><div><h1 class="text-gradient">Game Hub</h1><small>by UPENDRA LABS</small></div></a>
+      <nav class="topbar-nav"></nav>
+      <div class="topbar-actions"></div>
+    </header>
+    <main class="main-content">
+      <div class="container">
+        <div class="game-page">
+          <div class="game-main">
+            <div class="game-header">
+              <h1>✊📄✂️ Rock Paper Scissors</h1>
+              <div class="game-controls">
+                <select class="form-select" id="mode-select" style="width:140px;">
+                  <option value="human">👥 Local 2P</option>
+                  <option value="computer">🤖 vs AI</option>
+                  <option value="online">🌐 Online</option>
+                </select>
+                <select class="form-select" id="difficulty-select" style="width:110px;" disabled>
+                  <option value="basic">Basic</option>
+                  <option value="friendly">Friendly</option>
+                  <option value="medium">Medium</option>
+                  <option value="hard">Hard</option>
+                </select>
+                <select class="form-select" id="rounds-select" style="width:100px;">
+                  <option value="1">1 Round</option>
+                  <option value="3">Best of 3</option>
+                  <option value="5">Best of 5</option>
+                  <option value="7">Best of 7</option>
+                </select>
+                <button class="btn-icon btn-ghost" id="soundBtn" title="Sound">🔊</button>
+                <button class="btn-icon btn-ghost" id="fullscreenBtn" title="Fullscreen">⛶</button>
+                <button class="btn-icon btn-ghost" id="settingsGameBtn" title="Settings">⚙</button>
+              </div>
+            </div>
+
+            <div class="game-board-container board-classic" id="boardContainer" style="min-height:380px;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:24px;">
+
+              <!-- Setup Panel -->
+              <div id="setup-panel" style="text-align:center;">
+                <h3 class="mb-md text-gradient" style="font-size:1.6rem;">Ready to Play? ✊📄✂️</h3>
+                <p class="text-muted mb-lg">Select your mode, difficulty, and rounds above.</p>
+                <button class="btn btn-primary btn-lg" id="start-btn" style="font-size:1.1rem;padding:14px 40px;">▶ Start Match</button>
+              </div>
+
+              <!-- Play Panel -->
+              <div id="play-panel" class="hidden" style="width:100%;text-align:center;">
+                <!-- Score Board -->
+                <div style="display:flex;justify-content:center;gap:40px;margin-bottom:20px;">
+                  <div style="text-align:center;">
+                    <div style="font-size:0.75rem;color:var(--text-muted)" id="p1-label">Player 1</div>
+                    <div style="font-size:2rem;font-weight:900;color:var(--accent)" id="p1-score">0</div>
+                  </div>
+                  <div style="text-align:center;">
+                    <div style="font-size:0.75rem;color:var(--text-muted)">Round</div>
+                    <div style="font-size:1.4rem;font-weight:700;"><span id="current-round">1</span>/<span id="total-rounds">1</span></div>
+                  </div>
+                  <div style="text-align:center;">
+                    <div style="font-size:0.75rem;color:var(--text-muted)" id="p2-label">Player 2</div>
+                    <div style="font-size:2rem;font-weight:900;color:var(--success)" id="p2-score">0</div>
+                  </div>
+                </div>
+
+                <!-- Result -->
+                <h2 id="result-message" class="text-gradient" style="margin-bottom:20px;font-size:1.6rem;">Choose your move!</h2>
+
+                <!-- Countdown -->
+                <div id="countdown" class="hidden" style="font-size:4rem;font-weight:900;color:var(--accent);margin:20px 0;"></div>
+
+                <!-- Arena -->
+                <div class="rps-arena">
+                  <div>
+                    <div class="rps-fighter" id="p1-display">❓</div>
+                    <div style="font-size:0.75rem;color:var(--text-muted);margin-top:8px" id="p1-arena-name">Player 1</div>
+                  </div>
+                  <div class="rps-vs">VS</div>
+                  <div>
+                    <div class="rps-fighter" id="p2-display">❓</div>
+                    <div style="font-size:0.75rem;color:var(--text-muted);margin-top:8px" id="p2-arena-name">Player 2</div>
+                  </div>
+                </div>
+
+                <!-- Choices: Premium Round Buttons -->
+                <div id="p1-controls" style="display:flex;justify-content:center;gap:20px;margin-top:16px;">
+                  <button class="rps-choice-btn js-move-btn" data-move="rock" title="Rock">✊</button>
+                  <button class="rps-choice-btn js-move-btn" data-move="paper" title="Paper">📄</button>
+                  <button class="rps-choice-btn js-move-btn" data-move="scissors" title="Scissors">✂️</button>
+                </div>
+
+                <p id="p2-turn-msg" class="text-muted mt-md hidden" style="font-size:0.9rem;">Player 2's turn — look away Player 1!</p>
+
+                <div id="p2-controls" class="hidden" style="display:flex;justify-content:center;gap:20px;margin-top:16px;">
+                  <button class="rps-choice-btn js-move2-btn" data-move="rock" title="Rock">✊</button>
+                  <button class="rps-choice-btn js-move2-btn" data-move="paper" title="Paper">📄</button>
+                  <button class="rps-choice-btn js-move2-btn" data-move="scissors" title="Scissors">✂️</button>
+                </div>
+              </div>
+
+              <div class="win-overlay" id="winOverlay">
+                <h2 id="winText" class="text-gradient" style="font-size:2rem;">🎉 Winner!</h2>
+                <button class="btn btn-primary btn-lg mt-md" id="playAgainBtn">Play Again</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="game-sidebar">
+            <div class="card">
+              <h4 class="mb-sm">🎨 Board Design</h4>
+              <select class="form-select w-full" id="boardTheme">
+                <option value="classic">Classic</option>
+                <option value="wooden">Wooden</option>
+                <option value="neon">Neon</option>
+                <option value="ocean">Ocean</option>
+                <option value="royal">Royal</option>
+                <option value="midnight">Midnight</option>
+                <option value="emerald">Emerald</option>
+              </select>
+            </div>
+            <div class="card hidden" id="onlinePanel">
+              <h4 class="mb-md">🌐 Online Room</h4>
+              <div class="online-panel">
+                <div class="form-group"><label class="form-label">Entry Fee</label><input class="form-input" type="number" id="entryFee" min="0" value="0"/></div>
+                <button class="btn btn-primary btn-block" id="createBtn">Create Room</button>
+                <div class="input-group"><input class="form-input" type="text" id="roomCode" placeholder="Room Code"/><button class="btn btn-secondary" id="joinBtn">Join</button></div>
+                <div class="invite-box hidden" id="inviteBox" onclick="navigator.clipboard.writeText(this.textContent);Toast.success('Copied!')">-</div>
+              </div>
+            </div>
+
+            <!-- History -->
+            <div class="card">
+              <h4 class="mb-sm">📜 Match History</h4>
+              <div class="history-panel" id="historyPanel"><p class="text-muted text-xs">No games yet</p></div>
+              <button class="btn btn-ghost btn-block btn-sm mt-sm" id="clearHistoryBtn">🗑 Clear</button>
+            </div>
+
+            <div class="card">
+              <button class="btn btn-secondary btn-block mb-sm" id="reset-btn">🔄 Reset</button>
+              <a href="/" class="btn btn-ghost btn-block">← Back to Home</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+  <script src="/js/shared.js"></script>
+  <script src="/js/gameSetup.js"></script>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/games/js/rockpaper.js"></script>
+</body>
+</html>

@@ -1,0 +1,114 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Login | Game Hub</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{min-height:100vh;background:#0f172a;color:#e2e8f0;font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;padding:16px}
+.card{background:#1e293b;border:1px solid #334155;border-radius:14px;padding:36px 32px;width:100%;max-width:480px}
+h1{text-align:center;font-size:1.4rem;margin-bottom:28px;color:#e2e8f0}
+label{display:block;font-size:.8rem;color:#94a3b8;margin-bottom:5px;margin-top:14px}
+input{width:100%;padding:10px 14px;border:1px solid #334155;border-radius:8px;background:#0f172a;color:#e2e8f0;font-size:1rem;outline:none}
+input:focus{border-color:#6366f1}
+.pw{position:relative}
+.pw input{padding-right:44px}
+#eye{position:absolute;right:12px;top:50%;transform:translateY(-50%);border:none;background:none;color:#94a3b8;cursor:pointer;font-size:1rem}
+#msg{margin-top:12px;padding:10px 14px;border-radius:8px;font-size:.875rem;display:none}
+#msg.e{background:#fee2e2;color:#b91c1c;display:block}
+#msg.s{background:#dcfce7;color:#166534;display:block}
+#loginBtn{margin-top:16px;width:100%;padding:12px;border:none;border-radius:8px;background:#6366f1;color:#fff;font-size:1rem;font-weight:700;cursor:pointer}
+#loginBtn:hover{background:#4f46e5}
+#loginBtn:disabled{opacity:.5;cursor:not-allowed}
+hr{border:none;border-top:1px solid #334155;margin:24px 0}
+.qlabel{text-align:center;font-size:.75rem;color:#64748b;text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.tb{font-size:.73rem;padding:7px 10px;border-radius:6px;border:1px solid #334155;background:#0f172a;color:#e2e8f0;cursor:pointer;text-align:left}
+.tb:hover{background:#6366f1;color:#fff;border-color:#6366f1}
+.ta{border-left:3px solid #f59e0b}
+.tp{border-left:3px solid #10b981}
+.foot{text-align:center;font-size:.82rem;color:#64748b;margin-top:18px}
+.foot a{color:#6366f1;text-decoration:none}
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>🔐 Game Hub Login</h1>
+  <label for="fid">Email or Username</label>
+  <input id="fid" type="text" placeholder="arjun@war43.test" autocomplete="off">
+  <label for="fpw">Password</label>
+  <div class="pw">
+    <input id="fpw" type="password" placeholder="Password" autocomplete="off">
+    <button id="eye" type="button">👁</button>
+  </div>
+  <div id="msg"></div>
+  <button id="loginBtn">Login</button>
+  <div class="foot"><a href="/register.html">Register</a> &nbsp;·&nbsp; <a href="/games.html">Play as guest</a></div>
+  <hr>
+  <div class="qlabel">🧪 Quick Tester Login</div>
+  <div class="grid" id="grid"></div>
+</div>
+<script>
+var T=[
+  {l:'👑 Super Admin', i:'superadmin@war43.test', p:'Admin@9001', c:'ta'},
+  {l:'💰 Eco Admin',   i:'ecoadmin@war43.test',   p:'Eco@9002',   c:'ta'},
+  {l:'👁 Monitor',     i:'monitor@war43.test',     p:'Mon@9003',   c:'ta'},
+  {l:'🎮 Arjun 500',  i:'arjun@war43.test',       p:'Play@1001',  c:'tp'},
+  {l:'🎮 Sita 500',   i:'sita@war43.test',         p:'Play@1002',  c:'tp'},
+  {l:'🎮 Bikash 200', i:'bikash@war43.test',       p:'Play@1003',  c:'tp'},
+  {l:'🎮 Priya 1000', i:'priya@war43.test',        p:'Play@1004',  c:'tp'},
+  {l:'🎮 Rajan 50',   i:'rajan@war43.test',        p:'Play@1005',  c:'tp'},
+  {l:'🎮 Anita 300',  i:'anita@war43.test',        p:'Play@1006',  c:'tp'},
+  {l:'🎮 Deepak 750', i:'deepak@war43.test',       p:'Play@1007',  c:'tp'},
+  {l:'🎮 Kamala 150', i:'kamala@war43.test',       p:'Play@1008',  c:'tp'},
+  {l:'🎮 Suresh 0',   i:'suresh@war43.test',       p:'Play@1009',  c:'tp'},
+  {l:'🎮 Nisha 2000', i:'nisha@war43.test',        p:'Play@1010',  c:'tp'}
+];
+var g=document.getElementById('grid');
+T.forEach(function(t){
+  var b=document.createElement('button');
+  b.className='tb '+t.c;
+  b.textContent=t.l;
+  b.onclick=function(){login(t.i,t.p);};
+  g.appendChild(b);
+});
+document.getElementById('eye').onclick=function(){
+  var x=document.getElementById('fpw');
+  x.type=x.type==='password'?'text':'password';
+  this.textContent=x.type==='password'?'👁':'🙈';
+};
+document.getElementById('loginBtn').onclick=function(){login();};
+document.getElementById('fpw').onkeydown=function(e){if(e.key==='Enter')login();};
+document.getElementById('fid').onkeydown=function(e){if(e.key==='Enter')login();};
+function setMsg(t,c){var m=document.getElementById('msg');m.textContent=t;m.className=c;}
+function login(ei,ep){
+  var id=(ei||document.getElementById('fid').value||'').trim();
+  var pw=ep||document.getElementById('fpw').value||'';
+  if(!id||!pw){setMsg('Enter email/username and password.','e');return;}
+  var btn=document.getElementById('loginBtn');
+  btn.disabled=true;btn.textContent='Logging in...';setMsg('','');
+  fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({identifier:id,password:pw})})
+  .then(function(r){return r.json().then(function(d){return{ok:r.ok,d:d};});})
+  .then(function(res){
+    if(!res.ok){setMsg(res.d.message||'Login failed','e');btn.disabled=false;btn.textContent='Login';return;}
+    var u=res.d.user;
+    localStorage.setItem('gameHubToken',res.d.token);
+    localStorage.setItem('gameHubUser',JSON.stringify(u));
+    setMsg('Welcome '+u.username+'! Redirecting...','s');
+    setTimeout(function(){window.location.href=u.role==='admin'?'/admin/dashboard.html':'/user/dashboard.html';},500);
+  })
+  .catch(function(){setMsg('Network error. Server running?','e');btn.disabled=false;btn.textContent='Login';});
+}
+// URL params: /login.html?identifier=arjun@war43.test&password=Play@1001
+(function(){
+  var p=new URLSearchParams(location.search);
+  var i=(p.get('identifier')||p.get('email')||'').trim();
+  var w=p.get('password')||'';
+  if(i)document.getElementById('fid').value=i;
+  if(w)document.getElementById('fpw').value=w;
+  if(i&&w)login(i,w);
+})();
+</script>
+</body>
+</html>

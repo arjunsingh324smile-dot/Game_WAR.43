@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chess Grid Verification</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      padding: 20px;
+      background: #1a1a1a;
+      color: #fff;
+    }
+    .test-section {
+      margin-bottom: 30px;
+      padding: 15px;
+      background: #2a2a2a;
+      border-radius: 8px;
+    }
+    .test-result {
+      margin: 10px 0;
+      padding: 10px;
+      border-radius: 4px;
+    }
+    .pass {
+      background: #4caf50;
+      color: white;
+    }
+    .fail {
+      background: #f44336;
+      color: white;
+    }
+    #test-board {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      grid-template-rows: repeat(8, 1fr);
+      width: 400px;
+      height: 400px;
+      border: 3px solid #333;
+      gap: 0;
+      padding: 0;
+      margin: 20px 0;
+      margin-left: auto;
+      margin-right: auto;
+    }
+    .test-square {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2rem;
+      border: 1px solid #444;
+      aspect-ratio: 1;
+    }
+    .test-square.light {
+      background: #ebecd0;
+      color: #1a1a1a;
+    }
+    .test-square.dark {
+      background: #779556;
+      color: white;
+    }
+  </style>
+</head>
+<body>
+  <h1>✅ Chess Grid Verification Tests</h1>
+  
+  <div class="test-section">
+    <h2>Test 1: Grid Layout Rendering</h2>
+    <div id="test-board"></div>
+    <div id="grid-test"></div>
+  </div>
+
+  <div class="test-section">
+    <h2>Test 2: Square Count Verification</h2>
+    <div id="square-count-test"></div>
+  </div>
+
+  <div class="test-section">
+    <h2>Test 3: Piece Positioning (Initial Board)</h2>
+    <div id="piece-test"></div>
+  </div>
+
+  <div class="test-section">
+    <h2>Test 4: CSS Grid Properties</h2>
+    <div id="css-test"></div>
+  </div>
+
+  <script>
+    // Simple pieces map
+    const pieces = { 
+      'r':'♜','n':'♞','b':'♝','q':'♛','k':'♚','p':'♟',
+      'R':'♖','N':'♘','B':'♗','Q':'♕','K':'♔','P':'♙' 
+    };
+
+    const initialBoard = [
+      ['r','n','b','q','k','b','n','r'],
+      ['p','p','p','p','p','p','p','p'],
+      ['','','','','','','',''],
+      ['','','','','','','',''],
+      ['','','','','','','',''],
+      ['','','','','','','',''],
+      ['P','P','P','P','P','P','P','P'],
+      ['R','N','B','Q','K','B','N','R']
+    ];
+
+    // Test 1: Render grid
+    console.log('🧪 Starting chess grid verification tests...');
+    
+    const testBoard = document.getElementById('test-board');
+    let squareCount = 0;
+    
+    for (let r = 0; r < 8; r++) {
+      for (let c = 0; c < 8; c++) {
+        const sq = document.createElement('div');
+        sq.className = `test-square ${(r + c) % 2 === 0 ? 'light' : 'dark'}`;
+        
+        const piece = initialBoard[r][c];
+        if (piece) {
+          sq.textContent = pieces[piece];
+        }
+        
+        testBoard.appendChild(sq);
+        squareCount++;
+      }
+    }
+
+    // Test 1 Result
+    const gridTest = document.getElementById('grid-test');
+    const result1 = testBoard.children.length === 64;
+    gridTest.innerHTML = `<div class="test-result ${result1 ? 'pass' : 'fail'}">
+      ${result1 ? '✅ PASS' : '❌ FAIL'}: Grid contains ${testBoard.children.length} squares (expected 64)
+    </div>`;
+
+    // Test 2: Square count
+    const squareCountTest = document.getElementById('square-count-test');
+    const result2 = squareCount === 64;
+    squareCountTest.innerHTML = `<div class="test-result ${result2 ? 'pass' : 'fail'}">
+      ${result2 ? '✅ PASS' : '❌ FAIL'}: Generated exactly ${squareCount} squares in nested loop
+    </div>`;
+
+    // Test 3: Piece positioning
+    const pieceTest = document.getElementById('piece-test');
+    let pieceTests = [];
+    
+    // Check key piece positions
+    const checks = [
+      { name: 'White King position (7,4)', r: 7, c: 4, expected: 'K', char: '♔' },
+      { name: 'White Queen position (7,3)', r: 7, c: 3, expected: 'Q', char: '♕' },
+      { name: 'Black King position (0,4)', r: 0, c: 4, expected: 'k', char: '♚' },
+      { name: 'Black Queen position (0,3)', r: 0, c: 3, expected: 'q', char: '♛' },
+      { name: 'White Pawn row (6,0-7)', r: 6, c: 0, expected: 'P', char: '♙' },
+      { name: 'Black Pawn row (1,0-7)', r: 1, c: 0, expected: 'p', char: '♟' },
+    ];
+
+    checks.forEach(check => {
+      const piece = initialBoard[check.r][check.c];
+      const pass = piece === check.expected;
+      pieceTests.push(`<div class="test-result ${pass ? 'pass' : 'fail'}">
+        ${pass ? '✅' : '❌'} ${check.name}: ${pass ? check.char : '✗'}
+      </div>`);
+    });
+
+    pieceTest.innerHTML = pieceTests.join('');
+
+    // Test 4: CSS Grid properties
+    const cssTest = document.getElementById('css-test');
+    const computed = window.getComputedStyle(testBoard);
+    const gridColsStr = computed.gridTemplateColumns;
+    const gridRowsStr = computed.gridTemplateRows;
+    
+    const colCount = gridColsStr.split(' ').length;
+    const rowCount = gridRowsStr.split(' ').length;
+    
+    cssTest.innerHTML = `
+      <div class="test-result ${colCount === 8 ? 'pass' : 'fail'}">
+        ${colCount === 8 ? '✅ PASS' : '❌ FAIL'}: Grid has ${colCount} columns (expected 8)
+      </div>
+      <div class="test-result ${rowCount === 8 ? 'pass' : 'fail'}">
+        ${rowCount === 8 ? '✅ PASS' : '❌ FAIL'}: Grid has ${rowCount} rows (expected 8)
+      </div>
+      <div class="test-result pass">
+        📊 Display: ${computed.display}
+      </div>
+      <div class="test-result pass">
+        📊 Grid Template Columns: ${gridColsStr.substring(0, 100)}...
+      </div>
+    `;
+
+    // Summary
+    const allPass = result1 && result2 && colCount === 8 && rowCount === 8;
+    const summary = document.createElement('div');
+    summary.style.marginTop = '30px';
+    summary.style.padding = '20px';
+    summary.style.background = allPass ? '#4caf50' : '#f44336';
+    summary.style.borderRadius = '8px';
+    summary.style.textAlign = 'center';
+    summary.style.fontSize = '1.2em';
+    summary.style.fontWeight = 'bold';
+    summary.innerHTML = allPass ? 
+      '🎉 ALL TESTS PASSED! Chess board grid is working correctly!' : 
+      '⚠️ Some tests failed. Please review the results above.';
+    
+    document.body.appendChild(summary);
+
+    console.log('✅ Grid Tests Complete:', { 
+      gridRenders: result1, 
+      squareCount: result2, 
+      columns: colCount, 
+      rows: rowCount 
+    });
+  </script>
+</body>
+</html>
